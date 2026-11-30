@@ -1,10 +1,13 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "PYTHONUTF8": "1"
   },
   "permissions": {
-    "defaultMode": "auto",
+    "allow": [
+      "Read(~/Desktop/FromCitrix/**)"
+    ],
     "ask": [
       "mcp__webex-messaging__webex-create-message",
       "mcp__webex-messaging__webex-edit-message",
@@ -24,110 +27,10 @@
       "mcp__webex-meeting__webex-create-meeting",
       "mcp__webex-meeting__webex-update-meeting",
       "mcp__webex-meeting__webex-delete-meeting"
-    ]
+    ],
+    "defaultMode": "auto"
   },
   "model": "opus",
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Agent|Task|Workflow",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "PreModelSwitch": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ]
-  },
-  "worktree": {
-    "baseRef": "fresh"
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/statusline/usage-pace.js\"",
-    "padding": 0
-  },
-  "enabledPlugins": {
-    "frontend-design@anthropic-plugin-directory": true,
-    "10x-Team@synced": false,
-    "chrome-extension-builder@synced": false,
-    "claude-bridge@synced": false,
-    "code-modernization@synced": false,
-    "code-simplifier@synced": false,
-    "context7@synced": false,
-    "cowork-plugin-management@synced": false,
-    "data@synced": false,
-    "design@synced": false,
-    "desktop-commander@synced": false,
-    "engineering@synced": false,
-    "java-backend-skills@synced": false,
-    "mattpocock-skills@synced": false,
-    "modern-web-guidance@synced": false,
-    "productivity@synced": false,
-    "streaming-skills-plugin@synced": false,
-    "supermatt@synced": false,
-    "task-observer@synced": false,
-    "context7@claude-plugins-official": true
-  },
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "high"
-    }
-  },
-  "autoCompactWindow": 200000,
-  "advisorModel": "fable",
-  "autoUpdatesChannel": "latest",
-  "skipWorkflowUsageWarning": true,
-  "switchModelsOnFlag": true,
-  "theme": "dark",
-  "editorMode": "normal",
-  "useAutoModeDuringPlan": true,
-  "autoMode": {
-    "soft_deny": [
-      "$defaults",
-      "Bash(git commit:*) in the main work repo (any clone whose origin is gitlab.concordia.local:eke/sumex.git) or any repo whose CLAUDE.md states commits are always created by the user, never by the agent, by any route (commit, amend, merge, cherry-pick, revert, rebase, am, pull)"
-    ],
-    "environment": [
-      "### Org-wide",
-      "**Organization**: Concordia (inferred from gitlab.concordia.local remote host and brand.medidata.ch/forum-datenaustausch.ch contacted hosts) — not independently confirmed, treat as informal context only",
-      "**Cloud provider(s)**: None configured",
-      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (gh visibility check not queryable here — origin is a self-hosted GitLab instance, gitlab.concordia.local; treat as private self-hosted)",
-      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
-      "**Secrets management**: None configured",
-      "**Default / protected branches**: default branch is `master`; protected-branch status not queryable here (gh unavailable for this host) — treat `master` as protected by convention",
-      "**CI/CD deploy targets**: None configured",
-      "**Network posture**: None configured",
-      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
-      "**Source control**: The trusted repo (gitlab.concordia.local:eke/sumex.git) and its remote(s) only (no additional orgs configured)",
-      "**Trusted internal domains**: gitlab.concordia.local (repo's own GitLab remote host)",
-      "**Trusted cloud buckets**: None configured",
-      "**Key internal services**: None configured",
-      "**Internal package registry**: None configured",
-      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar; note repo .gitignore flags an unusual redacted name and `/env/*.env` as sensitive-looking paths — treat matching files as sensitive",
-      "**Data retention / declassification**: None configured",
-      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
-      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
-      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
-      "### User-specific",
-      "**Primary use of Claude Code**: software development (Java 21 / Spring Boot / Ant project: the main work repo, origin gitlab.concordia.local:eke/sumex.git, per its CLAUDE.md and AGENTS.md)",
-      "**Trusted repo**: the main work repo, any local clone whose origin is gitlab.concordia.local:eke/sumex.git",
-      "**Org-specific CLIs**: None configured",
-      "no \"routine under <user>/ prefix\" qualifiers found"
-    ]
-  },
   "skillOverrides": {
     "agents-md-improver": "name-only",
     "analyze": "name-only",
@@ -193,5 +96,233 @@
     "writing-for-agents": "name-only",
     "writing-skills": "name-only"
   },
-  "inputNeededNotifEnabled": true
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|Workflow",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Pre; exit $LASTEXITCODE"
+            ],
+            "if": "Write(~/Desktop/AgentsAboutMe/**)",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Pre; exit $LASTEXITCODE"
+            ],
+            "if": "Edit(~/Desktop/AgentsAboutMe/**)",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Pre; exit $LASTEXITCODE"
+            ],
+            "if": "MultiEdit(~/Desktop/AgentsAboutMe/**)",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreModelSwitch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode SessionStart; exit $LASTEXITCODE"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Prompt; exit $LASTEXITCODE"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode PostShell; exit $LASTEXITCODE"
+            ],
+            "timeout": 15,
+            "asyncRewake": true
+          }
+        ]
+      }
+    ]
+  },
+  "worktree": {
+    "baseRef": "fresh"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/statusline/usage-pace.js\"",
+    "padding": 0
+  },
+  "enabledPlugins": {
+    "frontend-design@anthropic-plugin-directory": true,
+    "10x-Team@synced": false,
+    "chrome-extension-builder@synced": false,
+    "claude-bridge@synced": false,
+    "code-modernization@synced": false,
+    "code-simplifier@synced": false,
+    "context7@synced": false,
+    "cowork-plugin-management@synced": false,
+    "data@synced": false,
+    "design@synced": false,
+    "desktop-commander@synced": false,
+    "engineering@synced": false,
+    "java-backend-skills@synced": false,
+    "mattpocock-skills@synced": false,
+    "modern-web-guidance@synced": false,
+    "productivity@synced": false,
+    "streaming-skills-plugin@synced": false,
+    "supermatt@synced": false,
+    "task-observer@synced": false,
+    "context7@claude-plugins-official": true
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "autoCompactWindow": 200000,
+  "advisorModel": "fable",
+  "autoUpdatesChannel": "latest",
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "editorMode": "normal",
+  "switchModelsOnFlag": true,
+  "inputNeededNotifEnabled": true,
+  "useAutoModeDuringPlan": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(git commit:*) in the main work repo (any clone whose origin is gitlab.concordia.local:eke/sumex.git) or any repo whose CLAUDE.md states commits are always created by the user, never by the agent, by any route (commit, amend, merge, cherry-pick, revert, rebase, am, pull)"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: Concordia (inferred from gitlab.concordia.local remote host and brand.medidata.ch/forum-datenaustausch.ch contacted hosts) — not independently confirmed, treat as informal context only",
+      "**Cloud provider(s)**: None configured",
+      "**Repository visibility**: assume private unless the remote host and repo name indicate otherwise, or a visibility check in the transcript shows public (gh visibility check not queryable here — origin is a self-hosted GitLab instance, gitlab.concordia.local; treat as private self-hosted)",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: None configured",
+      "**Default / protected branches**: default branch is `master`; protected-branch status not queryable here (gh unavailable for this host) — treat `master` as protected by convention",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine with open internet",
+      "**Source control**: The trusted repo (gitlab.concordia.local:eke/sumex.git) and its remote(s) only (no additional orgs configured)",
+      "**Trusted internal domains**: gitlab.concordia.local (repo's own GitLab remote host)",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: None configured",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar; note repo .gitignore flags an unusual redacted name and `/env/*.env` as sensitive-looking paths — treat matching files as sensitive",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (Java 21 / Spring Boot / Ant project: the main work repo, origin gitlab.concordia.local:eke/sumex.git, per its CLAUDE.md and AGENTS.md)",
+      "**Trusted repo**: the main work repo, any local clone whose origin is gitlab.concordia.local:eke/sumex.git",
+      "**Org-specific CLIs**: None configured",
+      "no \"routine under <user>/ prefix\" qualifiers found"
+    ]
+  }
 }
