@@ -186,3 +186,14 @@ test('usage-guard.js: without weights in the file it uses the USAGE_PACE_WEEKDAY
   const shown = Number(JSON.parse(out).hookSpecificOutput.permissionDecisionReason.match(/pace line \((\d+)%/)[1]);
   assert.ok(Math.abs(shown - weighted) <= 1, `shown ${shown} vs weighted ${weighted}`);
 });
+
+test('usage-guard.js: after a compaction it reminds the agent to hand off; other session starts stay silent', () => {
+  const dir = tempConfig();
+  const out = run(hook, { hook_event_name: 'SessionStart', source: 'compact' }, { CLAUDE_CONFIG_DIR: dir });
+  const h = JSON.parse(out).hookSpecificOutput;
+  assert.equal(h.hookEventName, 'SessionStart');
+  assert.match(h.additionalContext, /compacted/);
+  assert.match(h.additionalContext, /handoff/);
+  for (const source of ['startup', 'resume', 'clear', undefined])
+    assert.equal(run(hook, { hook_event_name: 'SessionStart', source }, { CLAUDE_CONFIG_DIR: dir }), '', String(source));
+});

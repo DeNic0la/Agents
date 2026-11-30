@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Claude Code hook for the usage-budget concept. Register it for PreToolUse (matcher
-// Agent|Task|Workflow) and PreModelSwitch. It only ever asks; on any error it stays silent.
+// Agent|Task|Workflow), PreModelSwitch and SessionStart (matcher compact). It asks, warns or
+// reminds, never blocks; on any error it stays silent.
 // - A workflow, or a subagent on a top-tier model, while weekly usage is ahead of pace: ask.
 // - A model switch on a context above USAGE_SWITCH_ASK_TOKENS (default 100000): ask, because
 //   the new model starts with an empty cache and writes the whole context again.
+// - Right after a compaction: remind the agent of rule 4 (keep approved work going, offer a handoff at the next break).
 // The weekly reading comes from <config dir>/usage-pace.json, saved by statusline/usage-pace.js;
 // the pace line is weighted by its weekday weights (statusline/weekly-pace.js).
 'use strict';
@@ -53,8 +55,13 @@ function subagentModel(input) {
   return process.env.CLAUDE_CODE_SUBAGENT_MODEL || 'the session model';
 }
 
+const COMPACTED = 'Context was just compacted, and the summary drops detail. Usage-budget rule 4: keep working on what the user ' +
+  'approved or asked you to continue; never stop it to write a handoff or to ask for approval again. At the next natural break, ' +
+  'offer a handoff that carries every rule, decision and approval the user stated in this session, so a fresh session can go on without asking again.';
+
 function decide(input, now) {
   const event = input.hook_event_name;
+  if (event === 'SessionStart') return input.source === 'compact' ? { context: COMPACTED } : null;
   if (event === 'PreModelSwitch') {
     const ctx = Number(input.context_tokens || 0);
     if (!(ctx >= switchAsk)) return null;
@@ -85,6 +92,7 @@ process.stdin.on('end', () => {
     const d = decide(input, Date.now() / 1000);
     if (d && d.ask) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, permissionDecision: 'ask', permissionDecisionReason: d.ask } }));
     else if (d && d.warn) process.stdout.write(JSON.stringify({ systemMessage: d.warn }));
+    else if (d && d.context) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext: d.context } }));
   } catch {}
   process.exit(0);
 });
