@@ -41,13 +41,24 @@ function text(content) {
   }).filter(Boolean).join("\n");
 }
 
+// Damage that loses part of the evidence without making the rest wrong: reported, not fatal.
+// A Set, because some files are parsed twice (the omp lookup and its records).
+const gaps = new Set();
+
+// A crash or an interrupted write can leave NUL padding or a cut-off line in a transcript.
+// Strip the padding, skip what still doesn't parse, and report each skipped line as a gap.
 function jsonl(path) {
-  return readFileSync(path, "utf8").split(/\r?\n/).flatMap((source, index) => {
-    if (!source.trim()) return [];
+  return readFileSync(path, "utf8").split(/\r?\n/).flatMap((raw, index) => {
+    const source = raw.replaceAll("\u0000", "");
+    if (!source.trim()) {
+      if (source.length < raw.length) gaps.add(`NUL-only JSONL line skipped at ${path}:${index + 1}`);
+      return [];
+    }
     try {
       return [{ line: index + 1, value: JSON.parse(source) }];
     } catch {
-      fail(`malformed JSONL at ${path}:${index + 1}`);
+      gaps.add(`malformed JSONL line skipped at ${path}:${index + 1}`);
+      return [];
     }
   });
 }
@@ -191,6 +202,11 @@ function genericRecords(path, host, main, cwd) {
   const workspaces = host === "claude"
     ? entries.flatMap(({ value }) => typeof value?.cwd === "string" ? [value.cwd] : [])
     : entries.flatMap(({ value }) => value?.type === "session_meta" && typeof value.payload?.cwd === "string" ? [value.payload.cwd] : []);
+  // A subagent transcript whose workspace can't be read loses only itself; the main one is required.
+  if (!main && !workspaces.length) {
+    gaps.add(`subagent transcript without a recorded workspace skipped: ${path}`);
+    return [];
+  }
   if (!workspaces.length || workspaces.some((workspace) => !inWorkspace(workspace, cwd))) {
     fail(`unsupported or mismatched ${host} transcript at ${path}`);
   }
@@ -213,6 +229,10 @@ function genericRecords(path, host, main, cwd) {
     else if (spoken && role === "assistant") records.push({ line, kind: "assistant", text: spoken });
     else if (spoken && role === "tool" && (message?.is_error || message?.isError)) records.push({ line, kind: "tool-error", text: spoken });
     else if (typeof item?.summary === "string" && /summary|compact/.test(item.type ?? value.type ?? "")) records.push({ line, kind: "summary", text: item.summary });
+  }
+  if (!main && !records.length) {
+    gaps.add(`subagent transcript without messages skipped: ${path}`);
+    return [];
   }
   if (!records.length || (main && !records.some(({ kind }) => kind === "user"))) fail(`unsupported ${host} transcript schema at ${path}`);
   return records;
@@ -285,13 +305,15 @@ function evidence(host, cwd, requests) {
     const found = [{ path, records: genericRecords(path, host, true, cwd) }];
     if (host === "claude") {
       const childRoot = path.slice(0, -extname(path).length);
-      for (const child of files(join(childRoot, "subagents"), (file) => extname(file) === ".jsonl")) {
-        found.push({ path: child, records: genericRecords(child, host, false, cwd) });
+      // A workflow's journal.jsonl records the run's steps, not a conversation.
+      for (const child of files(join(childRoot, "subagents"), (file) => extname(file) === ".jsonl" && basename(file) !== "journal.jsonl")) {
+        const records = genericRecords(child, host, false, cwd);
+        if (records.length) found.push({ path: child, records });
       }
     }
     return found;
   });
-  return { host, sessions, gaps: [] };
+  return { host, sessions, gaps: [...gaps] };
 }
 
 try {
