@@ -8,7 +8,7 @@ How to find and verify a session's transcripts, and how to search the parts that
 node <this skill's folder>/scripts/session-evidence.mjs --host <claude|codex|cursor> --cwd <absolute working directory> [--session <id-or-absolute-path>]...
 ```
 
-Add one `--session` for each session the user named or the host reports. Without one, the script uses the host's session id from the environment (`CLAUDE_SESSION_ID`, `CODEX_SESSION_ID` or `CODEX_THREAD_ID`, `CURSOR_SESSION_ID`) and reports a gap when there is none. It only reads: it prints one JSON object to stdout with `sessions` (each a source `path` and normalized `user`, `assistant`, `tool-error` and `summary` records with line numbers) and `gaps`. A transcript is accepted only when its recorded working directory is the `--cwd` folder or inside it.
+Add one `--session` for each session the user named or the host reports. Without one, the script uses the host's session id from the environment (`CLAUDE_SESSION_ID`, `CODEX_SESSION_ID` or `CODEX_THREAD_ID`, `CURSOR_SESSION_ID`) and reports a gap when there is none. It only reads: it prints one JSON object to stdout with `sessions` (each a source `path` and normalized `user`, `assistant`, `tool-error` and `summary` records with line numbers) and `gaps`. A transcript is accepted only when its recorded working directory is the `--cwd` folder or inside it. A line that doesn't parse, or a subagent transcript without a recorded workspace or any message, is skipped and named in `gaps`. A workflow's `journal.jsonl` isn't read.
 
 | Host | Verified source |
 |---|---|
