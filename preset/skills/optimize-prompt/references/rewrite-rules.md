@@ -50,6 +50,11 @@ format, level of detail, factual accuracy, evidence handling, handling of
 assumptions and useful quality criteria. Generic quality guidance is allowed.
 User-specific information is not.
 
+When the draft sets a standing goal that re-prompts until it's met (such as
+`/goal`), give it a done condition the agent can check from the conversation
+alone, and say what the agent does when meeting it needs the user: name what's
+missing once and wait.
+
 ## Facts and missing information
 
 - Preserve supplied facts, names, numbers, dates, URLs, paths, identifiers,
