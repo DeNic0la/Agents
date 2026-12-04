@@ -145,8 +145,9 @@ real alternatives and drop the weak ones, including any that work
 against why they want it and any the existing work rules out. Present
 the two or three that remain, grounding each in what the project
 actually does and saying what it trades off. For a substantial question,
-where several ways could reach the outcome or the choice is costly to
-reverse, read [references/approaches.md](references/approaches.md)
+one that's costly to reverse or has no obvious default (a new data
+store, a change to how people work; not which date format to show),
+read [references/approaches.md](references/approaches.md)
 first: reframe, candidates that differ in mechanism, a challenged
 shortlist with the cheapest decisive experiment, and a reversal
 condition. Either way, recommend one and say why, then ask which way
@@ -204,7 +205,7 @@ how big the work is in plain words. They can override it.
 | A project | the full written design, plus a builder check |
 
 Short or full, the design doc has an **Approaches** part: the two or
-three ways you considered building it, what each trades off, which one
+three ways you shortlisted for building it, what each trades off, which one
 they picked, and why, with its reversal condition when there is one.
 They pick in the conversation, before you write the doc.
 
@@ -240,7 +241,7 @@ After the design doc is approved, the next step is the plan: use the
 | "I'll offer a menu of what they might want" | Options steer. Ask them to describe it first. |
 | "I'll fill in sensible defaults" | Good. Say them out loud. A default they never heard is one they couldn't reject. |
 | "I've answered their questions, so I'll write the doc" | Lay out the approaches first, in a message of their own. |
-| "Here are three options: library A, B or C" | Options that differ only in tool are one option. Find ones that reach the outcome differently. |
+| "Here are three options for this big choice: library A, B or C" | For a substantial question, options that differ only in tool are one option. Find ones that reach the outcome differently. |
 | "I should explain the process first" | Ask your question. The process shows itself. |
 | "They said 'sounds good' to the idea" | Approval covers what you showed them. A design doc you haven't written isn't approved. |
 | "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |

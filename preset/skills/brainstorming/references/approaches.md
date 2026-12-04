@@ -1,6 +1,6 @@
 # Approaches for a substantial question
 
-Read when laying out the approaches to a substantial question: several ways could reach the outcome, or the choice is costly or hard to reverse. A small, well-specified request keeps the compact path in `SKILL.md`, with no fixed number of candidates and no workshop.
+Read when laying out the approaches to a substantial question: one that's costly to reverse or has no obvious default. A small, well-specified request keeps the compact path in `SKILL.md`, with no fixed number of candidates and no workshop.
 
 Do steps 1 to 3 in your head or in a scratch note. Only the result goes into the message (see The message).
 
@@ -37,12 +37,14 @@ Recommend one option and name the evidence that decides it. Then give its **reve
 
 ## The message
 
-Keep it short:
+Keep it to about a dozen lines:
 
 1. the reframe, if you offer one, in one line
-2. the candidate directions, one line each
-3. the two or three developed options, each with its objection, assumption and experiment
+2. the candidate directions, one line each; the bold one's line names the constraint it needs changed
+3. the two or three developed options, each with one line on what it touches, then one sentence each for its objection, assumption and experiment
 4. your recommendation with its reversal condition
 5. the question which way they want to go
+
+If your reframe would change what they want, not only how it gets built, make the reframe the message's one question and hold the approaches for the next message.
 
 The design doc's Approaches part records the shortlist, the pick, why, and the reversal condition.

@@ -11,7 +11,7 @@ from without going back to your human partner. Cover:
 - intent and the why
 - goals, non-goals, anti-goals
 - constraints
-- approaches: the two or three ways you considered, what each trades
+- approaches: the two or three ways you shortlisted, what each trades
   off, which one they picked, and why, with the reversal condition
   when there is one
 - the parts of the how they decided, as they decided them
