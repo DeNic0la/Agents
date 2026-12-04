@@ -145,11 +145,32 @@ const REASONS = {
   external: 'it was opened by someone who is neither the owner nor an agent',
   'pr-closed': 'the owner closed the pull request without merging',
 };
-function toNeedsAnswer(plan, from, reason, text) {
+// `ask` is the block that opens the comment; without one the owner is asked for a direction.
+const DIRECTION = { kind: 'answers', ask: 'Say how to go on; the reason is in the text below.', how: 'comment on this issue; the dispatcher then puts it back where it came from' };
+function toNeedsAnswer(plan, from, reason, text, ask = DIRECTION) {
+  plan.needs(ask);
   plan.setState('needs-answer');
   plan.remember({ waiting: { from, reason } });
   plan.say.push(`${text} Waiting for the owner because ${REASONS[reason] || reason}; it came from ${code(from)}. Nothing happens until the owner comments.`);
 }
+
+const STOP_ASK = {
+  kind: 'action',
+  ask: 'The dispatcher could not confirm that the session stopped; stop it on the platform yourself.',
+  how: 'open the session link in the comment below and stop it there, then comment on this issue',
+};
+const EXTERNAL_ASK = {
+  kind: 'decision',
+  ask: 'Someone who is neither you nor an agent opened or edited this issue; say whether it comes in.',
+  options: [{ name: 'comment', effect: 'it is triaged as a recommendation' }, { name: 'close the issue', effect: 'it is dropped' }],
+  how: 'comment on this issue to let it in, or close it to drop it',
+};
+const FAILED_ASK = {
+  kind: 'decision',
+  ask: 'The agent failed again and the dispatcher stopped retrying; say whether to try again.',
+  options: [{ name: 'comment', effect: 'the agent for the state it came from starts again' }, { name: 'close the issue', effect: 'it is dropped' }],
+  how: 'comment on this issue to start it again, or close it',
+};
 
 // CW-3, CW-18, CW-19: a new issue, a reopened one, or one whose state label was removed.
 function intake(plan, view, facts, reopened) {
@@ -158,7 +179,7 @@ function intake(plan, view, facts, reopened) {
   plan.remember({ intake: true, ask: facts.askDigest, triage: null, estimateUsd: null, approvedSpec: null, waiting: null, dorFailing: null });
   const prefix = reopened ? 'Reopened: triaged as a new issue, without `approved`.' : '';
   if (plan.has(L.ORIGIN.external)) {
-    toNeedsAnswer(plan, 'triage', 'external', `${prefix} Thanks for the issue.`.trim());
+    toNeedsAnswer(plan, 'triage', 'external', `${prefix} Thanks for the issue.`.trim(), EXTERNAL_ASK);
   } else {
     plan.setState('triage');
     if (prefix) plan.say.push(prefix);
@@ -178,7 +199,7 @@ function retriage(plan, facts) {
 function externalEdit(plan, facts) {
   plan.removeLabel(L.APPROVED);
   plan.remember({ ask: facts.askDigest, triage: null, estimateUsd: null, specRoute: null, approvedSpec: null, dorFailing: null });
-  toNeedsAnswer(plan, 'triage', 'external', 'The request changed after the owner let it in.');
+  toNeedsAnswer(plan, 'triage', 'external', 'The request changed after the owner let it in.', EXTERNAL_ASK);
 }
 
 // An approval the owner gave earlier, for the spec as it stands now (D44).
@@ -295,7 +316,11 @@ function checkSpecRoute(plan, facts) {
 function checkPullClosed(plan, view, settings) {
   const pr = view.pull;
   if (!pr || pr.state !== 'closed' || pr.merged || actorKind(pr.closedBy, settings) !== 'owner') return;
-  toNeedsAnswer(plan, 'in-progress', 'pr-closed', `The owner closed #${pr.number} without merging.`);
+  toNeedsAnswer(plan, 'in-progress', 'pr-closed', `The owner closed #${pr.number} without merging.`, {
+    kind: 'answers',
+    ask: `You closed #${pr.number} without merging; say what the implement agent should do next.`,
+    how: 'comment your direction on this issue, or close the issue to drop it',
+  });
 }
 
 const agentPull = (view, settings) => {
@@ -340,7 +365,12 @@ function reviewRound(plan, record, settings, why) {
   const max = Number(settings.reviewRounds) || 3;
   if (round >= max) {
     plan.remember({ reviewRounds: null });
-    return toNeedsAnswer(plan, 'in-progress', `${round} review rounds ended without a pass (CW-68); the last: ${why}`, 'Review rounds used up.');
+    return toNeedsAnswer(plan, 'in-progress', `${round} review rounds ended without a pass (CW-68); the last: ${why}`, 'Review rounds used up.', {
+      kind: 'decision',
+      ask: 'The review rounds ended without a pass; say how the implement agent goes on.',
+      options: [{ name: 'a direction', effect: 'the implement agent continues in `in-progress` with it' }, { name: 'close the issue', effect: 'it is dropped' }],
+      how: 'comment your direction on this issue, or close it',
+    });
   }
   plan.remember({ reviewRounds: round });
   plan.setState('in-progress');
@@ -533,7 +563,7 @@ function startAgent(plan, view, facts, ctx) {
     plan.remember({ session: null });
     if (failures > SESSION_RETRIES) {
       plan.remember({ failures: null });
-      return toNeedsAnswer(plan, state, `the ${lost.role} session run ended without a result ${failures} times`, 'Not retrying again.');
+      return toNeedsAnswer(plan, state, `the ${lost.role} session run ended without a result ${failures} times`, 'Not retrying again.', FAILED_ASK);
     }
     plan.remember({ failures });
     plan.say.push(`The ${lost.role} session run ended without a result. Retrying once.`);
@@ -650,4 +680,4 @@ function decideAll(views, ctx) {
   return staged.map((s) => s.plan);
 }
 
-module.exports = { decideIssue, decideAll, decideState, readFacts, toNeedsAnswer, reviewRound, ROLE_FOR_STATE, ROLES, roleFor, SESSION_RETRIES };
+module.exports = { FAILED_ASK, STOP_ASK, decideIssue, decideAll, decideState, readFacts, toNeedsAnswer, reviewRound, ROLE_FOR_STATE, ROLES, roleFor, SESSION_RETRIES };
