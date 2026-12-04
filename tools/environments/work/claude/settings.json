@@ -110,6 +110,46 @@
         ]
       },
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "if": "Bash(python *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "if": "Bash(python3 *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "if": "Bash(py *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "if": "Bash(node *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "if": "Bash(uv run *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
         "matcher": "Write",
         "hooks": [
           {
