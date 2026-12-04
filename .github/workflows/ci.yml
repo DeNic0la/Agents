@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: bash bin/agents check
       - run: bash tests/smoke.sh
       - run: bash tests/parity.sh parity-linux.txt
@@ -28,6 +31,7 @@ jobs:
         with:
           name: parity-linux
           path: parity-linux.txt
+          retention-days: 1
       - run: node --test "tests/*.test.js"
       - run: python3 -m unittest discover -s tests -p "test_*.py"
 
@@ -39,6 +43,9 @@ jobs:
         shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: smoke tests (${{ matrix.shell }})
         shell: cmd
         run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/smoke.ps1
@@ -49,6 +56,7 @@ jobs:
         with:
           name: parity-${{ matrix.shell }}
           path: parity-${{ matrix.shell }}.txt
+          retention-days: 1
 
   # install.sh and install.ps1 can't run on one runner (the bash one needs Linux, the
   # PowerShell one Windows), so each job lists what it installed and this job diffs them.

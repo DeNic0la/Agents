@@ -51,6 +51,8 @@ def read_copies(home):
 
 
 def main(repo, home):
+    if os.name == "nt" and not hasattr(os.path, "isjunction"):
+        sys.exit("parity_list.py needs Python 3.12+ on Windows (os.path.isjunction) to recognise junctions")
     repo, home = real(repo), real(home)
     copies = read_copies(home)
     lines = []

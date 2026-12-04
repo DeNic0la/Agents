@@ -37,6 +37,7 @@ try {
     $list = @(& python (Join-Path $Repo 'tests\parity_list.py') $RepoCopy $HomeDir)
     if ($LASTEXITCODE -ne 0) { throw 'parity_list.py failed' }
     $ErrorActionPreference = 'Stop'
+    if (-not ($list -match 'parity-adapter')) { throw 'the list is empty or lacks the fixture skill parity-adapter' }
     $text = ($list -join "`n") + "`n"
     if ($Out) { [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($Out), $text) } else { Write-Host -NoNewline $text }
 } finally {
