@@ -222,6 +222,19 @@
               "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Prompt; exit $LASTEXITCODE"
             ],
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\Fachwissen.ps1\" -Mode Prompt; exit $LASTEXITCODE"
+            ],
+            "timeout": 15
           }
         ]
       }
@@ -243,6 +256,24 @@
             ],
             "timeout": 15,
             "asyncRewake": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell|mcp__claude_ai_tl_dv_.*__(get-meeting-notes|get-meeting-transcript|search-meetings)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\Fachwissen.ps1\" -Mode PostTool; exit $LASTEXITCODE"
+            ],
+            "timeout": 10
           }
         ]
       }
@@ -280,7 +311,35 @@
   },
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high"
+      "effortLevel": "xhigh",
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": "auto"
     }
   },
   "autoCompactWindow": 200000,
