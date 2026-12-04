@@ -26,6 +26,7 @@ const { issueCap } = require('./spend');
 const { Plan } = require('./plan');
 const { mergeClassCheck, mergeLabelOf, closingComment } = require('./merge');
 const { pendingRejection } = require('./rejection');
+const { SPEC_ASK } = require('./ask');
 
 const ROLE_FOR_STATE = { triage: 'triage', refining: 'refine', ready: 'implement', 'in-progress': 'implement', 'in-review': 'review' };
 // CW-23, CW-31: on the full route the plan agent refines the issue instead (D93).
@@ -157,7 +158,7 @@ function toNeedsAnswer(plan, from, reason, text, ask = DIRECTION) {
 const STOP_ASK = {
   kind: 'action',
   ask: 'The dispatcher could not confirm that the session stopped; stop it on the platform yourself.',
-  how: 'open the session link in the comment below and stop it there, then comment on this issue',
+  how: 'stop the session on the platform (its link is in this comment when there is one), then comment on this issue',
 };
 const EXTERNAL_ASK = {
   kind: 'decision',
@@ -293,6 +294,7 @@ function checkApprovedSpec(plan, facts) {
   } else if (facts.record.approvedSpec !== facts.specDigest) {
     plan.removeLabel(L.APPROVED);
     plan.setState('needs-approval');
+    plan.needs(SPEC_ASK);
     plan.remember({ approvedSpec: null });
     plan.say.push('The spec changed after approval: `approved` removed, back to `needs-approval`.');
   }

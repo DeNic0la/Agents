@@ -14,7 +14,7 @@ const { formatRecord } = req('decide/markers.js');
 const { digest, SPEC_START, SPEC_END } = req('decide/spec.js');
 const { startableQueue, checkReady } = req('decide/ready.js');
 const { unsetCaps, settingsProblems } = req('decide/settings.js');
-const { requestsFor, dryRunComment, planHash } = req('github/apply.js');
+const { requestsFor, dryRunComment, liveComment, planHash } = req('github/apply.js');
 const { mapTimeline, referencingPulls, mapIssue } = req('github/snapshot.js');
 const { focusIssues, reconcileTargets, loadSettings } = req('cli.js');
 
@@ -991,4 +991,25 @@ test('DoR 7: the spec\'s estimate replaces triage\'s once there is one', () => {
   assert.deepEqual(checkReady(issue({ estimateUsd: 9 }), settings()).failing.map((f) => f.item), [7]);
   assert.equal(checkReady(issue({ estimateUsd: 2, triage: { estimateUsd: 9 } }), settings()).ok, true);
   assert.deepEqual(checkReady(issue({ triage: {} }), settings()).failing.map((f) => f.item), [7]);
+});
+
+test('owner ask: a spec that changed after approval waits for the owner with the approval block', () => {
+  const labels = ['origin:owner', 'merge:agent', 'route:lean', 'ready', 'approved'];
+  const p = decide(view({ body: withSpec('Goal: something else.'), labels, timeline: [...labels.map((l) => ev.label(l, l === 'approved' ? OWNER : BOT)), ev.record({ ...TRIAGED, state: 'ready', approvedSpec: digest(SPEC) })] }), { queue: [1] });
+  assert.equal(p.state, 'needs-approval');
+  assert.ok(p.remove.includes('approved'));
+  assert.equal(p.ask.kind, 'approval');
+  assert.match(liveComment(p), /^> \*\*Needs from you:\*\* Only your approval - /);
+});
+
+test('owner ask: a plan without an ask keeps the dry-run hash it had before asks existed', () => {
+  const { Plan } = req('decide/plan.js');
+  const crypto = require('crypto');
+  const p = new Plan(1, ['triage']);
+  p.say.push('Said.');
+  assert.ok(!('ask' in p.visible));
+  const before = crypto.createHash('sha256').update(JSON.stringify({ add: p.add, remove: p.remove, say: p.say, start: p.start, notes: p.notes })).digest('hex').slice(0, 16);
+  assert.equal(planHash(p), before);
+  p.needs({ kind: 'approval', ask: 'x', how: 'y' });
+  assert.notEqual(planHash(p), before);
 });
