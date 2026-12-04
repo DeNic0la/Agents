@@ -23,4 +23,4 @@ Every skill an agent may start on its own puts its name and description into eve
 
 - The preset's share of Claude Code's listing dropped to about 1,600 characters.
 - Codex and Copilot have no name-only mode; they still list every description. Codex's `skills.max_context_tokens` is the lever there.
-- A new agent-invoked skill must be added to `skillOverrides` in every environment's settings, or it's listed with its description. `agents check` enforces this: it fails when the settings files disagree, or when a skill is name-only in none and isn't one of the exceptions kept in `bin/agents`.
+- A new agent-invoked skill must be added to `skillOverrides` in every environment's settings, or it's listed with its description. `agents check` enforces this: it fails when the settings files disagree on a skill's value, or when a skill has no entry anywhere and isn't in `listing_exceptions` in `bin/agents`, the one place the exceptions live.
