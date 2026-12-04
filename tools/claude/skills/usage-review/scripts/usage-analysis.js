@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Where did Claude Code usage go? Reads this machine's session transcripts and prints a report.
-// Usage: node usage-analysis.js [--days N] [--dir <projects dir>] [--json <file>] [--private]
+// Usage: node usage-analysis.js [--days N] [--dir <projects dir>] [--json <file>] [--skills <dir>]... [--private]
+// --skills <dir> (repeatable) replaces the default skill folders (~/.claude/skills, ~/.agents/skills).
 // --private replaces project names and session titles with numbers (for sharing the report).
 // Costs are API-equivalent USD. Per-model prices come from Claude Code's own per-session
 // "cost-state" records, using the standard token weights below. Nothing leaves the machine.
@@ -13,6 +14,7 @@ const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.cla
 const root = arg('--dir', path.join(configDir, 'projects'));
 const days = Number(arg('--days', 0));
 const outJson = arg('--json', null);
+const skillDirs = argv.flatMap((a, i) => (a === '--skills' && argv[i + 1] ? [argv[i + 1]] : []));
 const priv = argv.includes('--private');
 const since = days > 0 ? new Date(Date.now() - days * 86400e3).toISOString() : '';
 if (!fs.existsSync(root)) { console.error(`No transcripts at ${root}`); process.exit(1); }
@@ -39,6 +41,8 @@ const files = [];
   }
 })(root);
 
+const slashes = new Map();
+const textOf = c => (typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x && x.type === 'text' && x.text) || '').join(' ') : '');
 const calls = new Map(), sessions = {}, toolUses = new Map();
 const session = key => sessions[key] || (sessions[key] = { key, project: '', title: '', costState: null });
 
@@ -63,6 +67,11 @@ for (const f of files) {
     let o; try { o = JSON.parse(line); } catch { continue; }
     if (actor === 'main' && o.type === 'cost-state') { S.costState = o; continue; }
     if (actor === 'main' && o.type === 'ai-title') { S.title = o.title || o.aiTitle || o.text || S.title; continue; }
+    if (o.type === 'user' && o.message) {
+      const m = /<command-name>\s*\/?([^<\s]+)\s*<\/command-name>/.exec(textOf(o.message.content));
+      if (m && !slashes.has(o.uuid || f + line.length)) slashes.set(o.uuid || f + line.length, { ts: o.timestamp, name: m[1] });
+      continue;
+    }
     if (o.type !== 'assistant' || !o.message) continue;
     const who = actor === 'main' && o.isSidechain ? 'subagent' : actor;
     if (Array.isArray(o.message.content)) for (const c of o.message.content)
@@ -198,8 +207,30 @@ if (mainCtx.length) P(`  main-thread context: median ${k(mainCtx[Math.floor(main
 P('MAIN-THREAD EFFORT: ' + group(priced.filter(r => r.actor === 'main'), r => r.effort).map(g => `${g.key} ${pct(g.cost, TOTAL)} (thinking ${pct(g.think, g.out)} of output)`).join(' | '));
 const fast = priced.filter(r => r.speed !== 'standard');
 if (fast.length) P(`FAST MODE: ${fast.length} calls ${usd(sum(fast, r => r.cost)).trim()} (billed to usage credits, not plan limits)`);
-const sk = {}; for (const t of toolUses.values()) if (t.name === 'Skill' && t.ts >= since) { const n = t.input.skill || t.input.name || '?'; sk[n] = (sk[n] || 0) + 1; }
-P('SKILLS INVOKED: ' + (Object.entries(sk).sort((a, b) => b[1] - a[1]).map(([x, n]) => `${x} ${n}`).join(', ') || 'none'));
+const sk = {};
+const skill = n => sk[n] || (sk[n] = { tool: 0, slash: 0 });
+for (const t of toolUses.values()) if (t.name === 'Skill' && t.ts >= since) skill(t.input.skill || t.input.name || '?').tool++;
+for (const t of slashes.values()) if (t.ts >= since) skill(t.name).slash++;
+P('SKILLS INVOKED: ' + (Object.entries(sk).sort((a, b) => b[1].tool + b[1].slash - a[1].tool - a[1].slash || (a[0] < b[0] ? -1 : 1)).map(([x, n]) => `${x} ${n.tool + n.slash} (tool ${n.tool}, slash ${n.slash})`).join(', ') || 'none'));
+
+// Installed skills with no start in the period. A SKILL.md read without a start is listed apart: routers are read as catalogs.
+const dirs = skillDirs.length ? skillDirs : [path.join(configDir, 'skills'), path.join(os.homedir(), '.agents', 'skills')];
+const installed = new Set();
+for (const d of dirs) { try { for (const e of fs.readdirSync(d)) { try { if (fs.statSync(path.join(d, e)).isDirectory()) installed.add(e); } catch {} } } catch {} }
+const started = new Set(Object.keys(sk).flatMap(n => [n, n.split(':').pop()]));
+const readOnly = new Set();
+const skillRead = /skills[\\/]([^\\/\s"']+)[\\/]SKILL\.md/g;
+for (const t of toolUses.values()) {
+  if (t.ts < since) continue;
+  const text = t.name === 'Read' ? String(t.input.file_path || '') : t.name === 'Bash' ? String(t.input.command || '') : '';
+  for (const m of text.matchAll(skillRead)) readOnly.add(m[1]);
+}
+const unused = [...installed].filter(n => !started.has(n)).sort();
+const readNotStarted = unused.filter(n => readOnly.has(n));
+const dayCount = Math.floor((new Date(dayOf(all[all.length - 1].ts) + 'T12:00') - new Date(dayOf(all[0].ts) + 'T12:00')) / 86400e3) + 1;
+P('');
+P(`UNUSED SKILLS (${unused.length} of ${installed.size}, ${days ? `last ${days} days` : `${dayCount} days of transcripts found`}): ` + (unused.join(', ') || 'none'));
+if (readNotStarted.length) P(`  read only (SKILL.md read, never started; routers are read as catalogs): ${readNotStarted.join(', ')}`);
 
 console.log(out.join('\n'));
 if (outJson) fs.writeFileSync(outJson, JSON.stringify({ price, total: TOTAL, calls: priced.map(({ file, parts, ...r }) => r) }, null, 1));
