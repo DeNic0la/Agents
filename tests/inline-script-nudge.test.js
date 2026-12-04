@@ -47,6 +47,12 @@ test('long bodies in the usual shapes get a nudge', () => {
   ]) assert.ok(nudge(command), command);
 });
 
+test('a single-quoted body is measured across escaped apostrophes', () => {
+  const h = nudge(`python -c 'print('\\''start'\\'')\n${lines(8)}\n'`);
+  assert.ok(h, 'expected a nudge');
+  assert.match(h.additionalContext, /inline python body of 9 lines and 86 characters/);
+});
+
 test('a long one-line node -e body gets a nudge', () => {
   const body = Array.from({ length: 40 }, (_, i) => `const v${i} = ${i}`).join('; ');
   const h = nudge(`node -e '${body}'`);

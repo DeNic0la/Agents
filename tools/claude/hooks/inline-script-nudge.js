@@ -16,10 +16,19 @@ const INTERPRETER = String.raw`(?<![\w.-])(python3?|py|node)`;
 const HEREDOC = new RegExp(INTERPRETER + String.raw`(?:\s+-[\w=-]+)*(?:\s+-(?:\s+[^\s<|;&]+)*)?\s*<<\s*(['"]?)([A-Za-z_]\w*)\2`, 'g');
 
 // A quoted script argument: `python -c "..."`, `node -e '...'`.
-const ARGUMENT = new RegExp(INTERPRETER + String.raw`(?:\s+-[\w=-]+)*?\s+-[ce]\s+(['"])`, 'g');
+const ARGUMENT = new RegExp(INTERPRETER + String.raw`(?:\s+-[\w=-]+)*?\s+-[ce]\s+(?=['"])`, 'g');
 
-// The rest of a quoted string; a double-quoted one may escape its quote.
-const QUOTED = { '"': /(?:\\[\s\S]|[^"\\])*/y, "'": /[^']*/y };
+// One piece of a shell word: a single- or double-quoted string (a double-quoted one may escape its
+// quote) or an escaped character, as in the `'\''` that puts an apostrophe into a single-quoted body.
+const PIECE = /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/y;
+
+// The text of the shell word that starts at `index`, without its quotes.
+function shellWord(command, index) {
+  let text = '';
+  PIECE.lastIndex = index;
+  for (let m; (m = PIECE.exec(command)); ) text += m[1] ?? m[2] ?? m[3];
+  return text;
+}
 
 const language = name => (name === 'node' ? 'node' : 'python');
 
@@ -35,11 +44,7 @@ function inlineBodies(command) {
     const end = rest.indexOf(m[3]);
     add(m[1], rest.slice(0, end < 0 ? rest.length : end).join('\n'));
   }
-  for (const m of command.matchAll(ARGUMENT)) {
-    const quoted = QUOTED[m[2]];
-    quoted.lastIndex = m.index + m[0].length;
-    add(m[1], quoted.exec(command)[0]);
-  }
+  for (const m of command.matchAll(ARGUMENT)) add(m[1], shellWord(command, m.index + m[0].length));
   return found;
 }
 
