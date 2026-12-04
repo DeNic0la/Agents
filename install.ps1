@@ -273,7 +273,7 @@ function Get-Mappings {
     foreach ($e in Get-Children (Join-Path $Preset 'commands') | Where-Object Extension -eq '.md') {
         , @('link', $e.FullName, (Join-Path $ClaudeHome "commands\$($e.Name)"))
     }
-    foreach ($kind in 'concepts', 'references', 'hooks') {
+    foreach ($kind in 'concepts', 'references') {
         foreach ($e in Get-Children (Join-Path $Preset $kind)) {
             , @('link', $e.FullName, (Join-Path $AgentsHome "$kind\$($e.Name)"))
         }
@@ -419,6 +419,12 @@ function Remove-Stale {
         }
     }
     Save-Copies
+    # The preset has no hooks kind any more (decision 0009): drop the folder an older install left, once it is empty.
+    $oldHooks = Join-Path $AgentsHome 'hooks'
+    if ((Test-Path -LiteralPath $oldHooks -PathType Container) -and -not (Get-LinkTarget $oldHooks) -and -not (Get-ChildItem -LiteralPath $oldHooks -Force)) {
+        Remove-Item -LiteralPath $oldHooks
+        Write-Host "removed $oldHooks"
+    }
     foreach ($dir in (Join-Path $ClaudeHome 'skills'), (Join-Path $AgentsHome 'skills')) {
         foreach ($s in Get-Children $dir -Directory) {
             $m = Join-Path $s.FullName $Marker

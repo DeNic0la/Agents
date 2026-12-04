@@ -71,11 +71,13 @@ check "second install reports only ok" all_ok
 agent="$(basename "$(printf '%s\n' "$TMP"/repo/preset/agents/*.md | head -1)" .md)"
 rm "$TMP/repo/preset/agents/$agent.md"
 echo "changed" >> "$TMP/repo/preset/concepts/INDEX.md"
+mkdir -p "$HOME/.agents/hooks"   # what an install from before decision 0009 left
 check "install after preset changes succeeds" run_install
 check "install after preset changes moves nothing aside" no_line '^backup'
 check "deleted subagent is removed for Claude" gone "$HOME/.claude/agents/$agent.md"
 check "deleted subagent is removed for Copilot" gone "$HOME/.copilot/agents/$agent.agent.md"
 check "deleted subagent is removed for Codex" gone "$HOME/.codex/agents/$agent.toml"
+check "an empty hooks folder from an older install is removed" gone "$HOME/.agents/hooks"
 check "changed file is current" cmp -s "$TMP/repo/preset/concepts/INDEX.md" "$HOME/.agents/concepts/INDEX.md"
 
 echo "== environment"

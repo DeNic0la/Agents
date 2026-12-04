@@ -12,7 +12,7 @@ Everything is written once in a tool-neutral form and installed where each tool 
 
 ## The mental model
 
-The preset has six composable layers. Knowing what each one is for prevents the most common mistakes: putting reference material in a skill, building a persona that routes to other personas, and duplicating content across skills.
+The preset has five composable layers. Knowing what each one is for prevents the most common mistakes: putting reference material in a skill, building a persona that routes to other personas, and duplicating content across skills.
 
 | Layer | Location | Job | In one word |
 |---|---|---|---|
@@ -21,14 +21,13 @@ The preset has six composable layers. Knowing what each one is for prevents the 
 | Commands | `preset/commands/<name>.md` | User-facing entry points; the orchestration layer | When |
 | References | `preset/references/*.md` | Checklists skills pull in on demand, or recipes that generate a project's own checklists | What to check |
 | Concepts | `preset/concepts/<name>/CONCEPT.md` | Rules for how all the other layers are written | Rules |
-| Hooks | `preset/hooks/` | Scripts the tool runs automatically on lifecycle events | Always |
 
 How they compose:
 - **Skills** hold the process. Checklists live in references and get pulled in on demand, never copied into a skill. One skill points to another by name instead of repeating it.
 - **Personas** apply one perspective, such as a reviewer or an architect, and may use skills. A persona never routes to other personas; that's what commands are for.
 - **Commands** are the thin entry points that decide when to run which skill or persona. They're Claude Code only (see below). An entry point that should work in all three tools is a **user-invoked skill** instead: a skill only the user can start (see [Skills in the preset](#skills-in-the-preset)). Either way, the real work lives in skills.
 - **Concepts** govern how every other layer is written. They're read when someone writes or changes a layer, not while running one.
-- **Hooks** enforce what must always happen, without relying on the model to remember.
+- **Hooks** are not a layer: they enforce what must always happen, but how a tool registers and runs them differs, so they are tool-specific. They live in `tools/<tool>/hooks/` and are registered by that tool's settings (today only Claude Code: `tools/claude/hooks/` and `tools/claude/settings.json`, plus the environment settings). See [decision 0009](docs/decisions/0009-hooks-are-tool-specific.md).
 
 ## What's inside
 
@@ -41,7 +40,6 @@ preset/                  tool-neutral content, written once
   agents/<name>.md       subagents
   agents/recipes/<name>.md  recipe for a tailored subagent (optional; not an item itself)
   commands/<name>.md     slash commands (Claude Code only - prefer skills)
-  hooks/                 hook scripts
   concepts/INDEX.md      index of all concepts
   concepts/<name>/       one concept: CONCEPT.md + supporting files
   references/*.md        checklists, lookup material, and recipes for project files
@@ -66,7 +64,7 @@ AGENTS.md                instructions for working on this repo itself (CLAUDE.md
 | Subagents, global | `~/.claude/agents/<n>.md` | `~/.codex/agents/<n>.toml` (generated) | `~/.copilot/agents/<n>.agent.md` |
 | Subagents, project | `.claude/agents/` | `.codex/agents/` (generated) | `.github/agents/` |
 | Commands | `~/.claude/commands/`, `.claude/commands/` | – | – |
-| Concepts, references, hooks | `~/.agents/…` globally, `.agents/…` in a project (shared by all three) | | |
+| Concepts, references | `~/.agents/…` globally, `.agents/…` in a project (shared by all three) | | |
 
 - **Global installs** are links back to this repo, so edits show up in the repo, ready to commit.
 - **Machine-local instructions** go in `~/.agents/local/AGENTS.md`, outside the repo. Create it yourself on a machine that needs extra rules, such as a work laptop with its own safety rules or local paths; the installers never change anything in `~/.agents/local/` (only the `agents` command keeps its list of checkouts and the project levels there, see [Set up a project](#2-set-up-a-project)). The global instructions point to it: Claude Code imports it with `@`, and Codex and Copilot read it because the instruction tells them to.
@@ -472,7 +470,7 @@ Other project commands:
 
 Add `--dry-run` to `setup`, `add`, `remove` or `sync` to see which items would be copied, removed or skipped, without changing anything (the exclude block is reported, not written). `--project <name>` and `--store machine|agents` go with `setup`, `add`, `remove` and `sync` too; see [Project name and store](#project-name-and-store).
 
-Files that already exist in the project and weren't added by `agents` are never overwritten, and nothing outside the managed blocks is changed. Hooks are copied to `.agents/hooks/` but not registered: hook configuration differs per tool (`.claude/settings.json`, `.codex/hooks.json`, `.github/hooks/*.json`).
+Files that already exist in the project and weren't added by `agents` are never overwritten, and nothing outside the managed blocks is changed. Hooks are not part of the preset: they are tool-specific and live in `tools/<tool>/hooks/` (see [What's inside](#whats-inside)).
 
 ## Update
 

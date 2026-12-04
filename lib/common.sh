@@ -125,7 +125,7 @@ global_mappings() {
   for e in "$preset"/commands/*.md; do
     printf 'link\t%s\t%s\n' "$e" "$CLAUDE_HOME/commands/$(basename "$e")"
   done
-  for n in concepts references hooks; do
+  for n in concepts references; do
     for e in "$preset/$n"/*; do
       printf 'link\t%s\t%s\n' "$e" "$AGENTS_HOME/$n/$(basename "$e")"
     done
