@@ -180,6 +180,7 @@ const ASKS = {
     how: r.merge ? `merge the pull request #${pull.number}, or comment what to change` : `comment what to change on this issue, or close the pull request #${pull.number}`,
   }),
 };
+const AGENT_ASKS = ['spec', 'questions', 'objection', 'out-of-scope'];
 const askFor = (outcome, ...args) => (typeof ASKS[outcome] === 'function' ? ASKS[outcome](...args) : ASKS[outcome] || null);
 
 // What the agent identity does on GitHub: the spec in the marked section (CW-8), its
@@ -194,7 +195,7 @@ function agentActions(role, r, number) {
   // The agent's own comment opens with the block where the outcome always waits on the owner.
   // The review's `recommend` and the over-cap case depend on state the dispatcher knows, so
   // only its comment carries those.
-  const ask = ['spec', 'questions', 'objection', 'out-of-scope'].includes(r.outcome) ? askFor(r.outcome, r) : null;
+  const ask = AGENT_ASKS.includes(r.outcome) ? askFor(r.outcome, r) : null;
   const text = role === 'review' && REVIEW_OUTCOMES.includes(r.outcome) ? reviewComment(r)
     : typeof r.comment === 'string' && r.comment.trim() ? r.comment : null;
   const comment = text === null ? null : withAsk(ask, text);
@@ -547,6 +548,9 @@ function dispatcherOutcome({ role, view, record = {}, session, text, created = [
     // Later phases add the other roles' outcomes; until then the owner decides.
     if (handler) handler(plan, r, ctx);
     else toNeedsAnswer(plan, state, `the dispatcher can't act on the ${role} outcome ${code(r.outcome)} yet`, 'Not built yet.');
+    // One block per wait: the agent's comment carries it for these outcomes (agentActions),
+    // so the dispatcher's follow-up comment does not repeat it. A failure keeps its own.
+    if (AGENT_ASKS.includes(r.outcome) && created.some((c) => c.kind === 'comment') && plan.ask && ![FAILED_ASK, STOP_ASK].includes(plan.ask)) plan.needs(null);
     if (r.raiseMerge && !plan.close) raiseMerge(plan, r.raiseMerge, r.raiseReason.trim());
   } else if (session.phase === 'budget') {
     budgetReached(plan, ctx);

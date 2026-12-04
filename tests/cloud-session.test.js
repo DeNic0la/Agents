@@ -1379,3 +1379,19 @@ test('owner ask: a dry run shows the block, and an issue without a wait has none
   const routed = outcome({ result: ROUTED }).plan;
   assert.doesNotMatch(liveComment(routed), /Needs from you/);
 });
+
+test('owner ask: one block per wait, from the agent\'s comment when it posted one, else from the dispatcher', () => {
+  const count = (s) => (s.match(/\*\*Needs from you:\*\*/g) || []).length;
+  const result = { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 3, comment: ASK };
+  const posted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }, { kind: 'comment' }] }).plan;
+  assert.equal(posted.state, 'needs-approval');
+  assert.equal(count(agentActions('refine', result, 7).comment) + count(liveComment(posted)), 1);
+  assert.equal(count(liveComment(posted)), 0);
+  const unposted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }] }).plan;
+  assert.equal(count(liveComment(unposted)), 1);
+  const oos = outcome({ result: { outcome: 'out-of-scope', record: '.out-of-scope/x.md', comment: 'Rejected before.' }, created: [{ kind: 'comment' }] }).plan;
+  assert.equal(oos.state, 'needs-answer');
+  assert.equal(count(liveComment(oos)), 0);
+  // The over-cap agent comment has no block; the dispatcher's carries it.
+  assert.equal(agentActions('triage', { outcome: 'over-cap', estimateUsd: 30, comment: 'Too big.' }, 7).comment, 'Too big.');
+});
