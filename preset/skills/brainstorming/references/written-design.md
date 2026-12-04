@@ -12,7 +12,8 @@ from without going back to your human partner. Cover:
 - goals, non-goals, anti-goals
 - constraints
 - approaches: the two or three ways you considered, what each trades
-  off, which one they picked, and why
+  off, which one they picked, and why, with the reversal condition
+  when there is one
 - the parts of the how they decided, as they decided them
 - what's left to the builder
 
