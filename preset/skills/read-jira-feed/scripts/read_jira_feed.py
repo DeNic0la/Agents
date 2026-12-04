@@ -117,6 +117,16 @@ def _without_noise(change: dict, noise: frozenset[str]) -> dict | None:
     return kept
 
 
+PARTIAL_NOTE = "partial (some comments or history missing), not repeated by a later file"
+
+
+def is_partial(feed: dict) -> bool:
+    """A file misses data when it says so, or when one of its tickets lacks comments or history."""
+    return feed.get("Status") == "Partial" or any(
+        isinstance(i, dict) and (i.get("CommentsComplete") is False or i.get("HistoryComplete") is False)
+        for i in feed.get("Issues") or [])
+
+
 def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = DEFAULT_NOISE_FIELDS) -> dict:
     """Merge feeds into one: the newest ticket state wins; comments and changes are kept once per Id.
 
@@ -135,17 +145,25 @@ def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = D
 
     for name, feed in ordered:
         sources += feed.get("Sources") or [name]
-        notes += feed.get("Notes") or []
+        notes += [n for n in feed.get("Notes") or [] if not n.endswith(PARTIAL_NOTE)]  # regenerated below
         window = feed["Window"]
         start, end = parse_time(window.get("Start")), parse_time(window.get("End"))
         if start and end:
             windows.append((start, end, name))
         if window.get("LookbackCapped") and window.get("UncoveredSince"):
             notes.append(f"{name}: changes between {window['UncoveredSince']} and {window.get('Start')} were not exported")
-        # a later complete file whose window starts at or before a partial one repeats it
-        partial = [(n, s) for n, s in partial if not (feed.get("Status") != "Partial" and start and start <= s)]
-        if feed.get("Status") == "Partial" and start:
-            partial.append((name, start))
+        if feed.get("Merged"):
+            # a merged file covers several windows: it repeats none of them, and brings its open partial ones along
+            for window_left in feed.get("PartialWindows") or []:
+                left_start = parse_time(window_left.get("Start"))
+                if left_start:
+                    partial.append((str(window_left.get("Source")), left_start))
+        else:
+            # a later complete file whose window starts at or before a partial one repeats it
+            if start and not is_partial(feed):
+                partial = [(n, s) for n, s in partial if start > s]
+            if start and is_partial(feed):
+                partial.append((name, start))
         for issue in feed["Issues"]:
             key = issue.get("Key")
             if not isinstance(key, str) or not re.fullmatch(KEY, key):
@@ -162,7 +180,7 @@ def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = D
                 else:
                     changes.get(key, {}).pop(entry_id(change), None)
 
-    notes += [f"{n}: partial (some comments or history missing), not repeated by a later file" for n, _ in partial]
+    notes += [f"{n}: {PARTIAL_NOTE}" for n, _ in partial]
     # Stretches between windows are not gaps: a feed writes no file for a window without changes,
     # and it flags missing coverage itself (LookbackCapped with UncoveredSince, noted above).
     windows.sort()
@@ -187,6 +205,7 @@ def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = D
             "End": f"{max(w[1] for w in windows):%Y-%m-%dT%H:%M:%SZ}" if windows else None,
         },
         "Sources": sources,
+        "PartialWindows": [{"Source": n, "Start": f"{s:%Y-%m-%dT%H:%M:%SZ}"} for n, s in partial],
         "Notes": list(dict.fromkeys(notes)),
         "Issues": merged_issues,
     }

@@ -205,6 +205,26 @@ class CliTests(unittest.TestCase):
 
 
 class ReviewFindingTests(unittest.TestCase):
+    def test_a_ticket_missing_comments_makes_the_file_partial(self):
+        gap = issue("AB-1")
+        gap["CommentsComplete"] = False
+        first = feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z", [gap])
+        self.assertEqual(feed_mod.merge_feeds([("a.json", first)])["Status"], "Partial")
+        retry = feed("2026-03-01T11:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T11:00:00Z", [issue("AB-1")])
+        self.assertEqual(feed_mod.merge_feeds([("a.json", first), ("b.json", retry)])["Status"], "Complete")
+
+    def test_a_partial_window_survives_a_second_merge_and_heals_there(self):
+        done = feed("2026-03-01T01:00:00Z", "2026-03-01T00:00:00Z", "2026-03-01T01:00:00Z", [issue("AB-1")])
+        part = feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z", [issue("AB-2")], status="Partial")
+        merged = feed_mod.merge_feeds([("a.json", done), ("b.json", part)])
+        still = feed_mod.merge_feeds([("merged.json", merged)])
+        self.assertEqual(still["Status"], "Partial")
+        self.assertIn("b.json", " ".join(still["Notes"]))
+        retry = feed("2026-03-01T11:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T11:00:00Z", [issue("AB-2")])
+        again = feed_mod.merge_feeds([("merged.json", merged), ("c.json", retry)])
+        self.assertEqual(again["Status"], "Complete")
+        self.assertEqual([n for n in again["Notes"] if "partial" in n], [])
+
     def test_a_key_that_is_not_a_jira_key_is_skipped(self):
         bad = feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z",
                    [issue("../../evil"), issue("AB-1")])
