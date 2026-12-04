@@ -51,8 +51,8 @@ test('CW-74: the status body lists what waits, what is in progress and what was 
   const window = { since: '2026-11-10T05:43:00.000Z', scoutAt: '2026-11-17T06:00:00.000Z' };
   const flags = S.statusFlags({ month: month(85), stopped: false });
   const body = S.statusBody({ open, merged, month: month(85), flags, window, mode: 'live', settings, statusNumber: 1 });
-  assert.match(body, /## Waits for you \(3\)\n\n- #3 `needs-answer`: Issue 3\n- #5 `in-review, merge:human`: Ping @​someone <\\!-- dispatcher-record/);
-  assert.match(body, /- #6 `ready, paused`: Issue 6/);
+  assert.match(body, /## Waits for you \(3\)\n\n- #3 \*\*Your answers\*\* \(`needs-answer`\): Issue 3\n- #5 \*\*A decision\*\* \(`in-review, merge:human`\): Ping @​someone <\\!-- dispatcher-record/);
+  assert.match(body, /- #6 \*\*A decision\*\* \(`ready, paused`\): Issue 6/);
   assert.match(body, /## In progress \(1\)\n\n- #4 `in-progress`: Issue 4/);
   assert.doesNotMatch(body, /#7 |#1 /);
   assert.match(body, /## Merged since 2026-11-10 \(3\)/);

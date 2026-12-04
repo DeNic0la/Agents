@@ -5,7 +5,7 @@
 
 const { Plan } = require('./plan');
 const { costRecord } = require('./spend');
-const { toNeedsAnswer } = require('./index');
+const { toNeedsAnswer, STOP_ASK } = require('./index');
 
 const usd = (n) => `$${Number(n || 0).toFixed(2)}`;
 // Clocks of GitHub's runner and the platform may differ a little.
@@ -47,9 +47,9 @@ function stoppedPlan(view, record, ended, { unchecked = false } = {}) {
       ? 'Its result is not applied. Check the platform and stop the session there if it still runs.'
       : 'Its result is not applied. When the owner resumes, a dispatch run that looks at this issue starts the record agent again.');
   } else if (unchecked) {
-    toNeedsAnswer(plan, plan.state, `the stop switch had no platform key to find and stop the ${role} session; check the platform and stop it there`, 'The stop switch cancelled the session run.');
+    toNeedsAnswer(plan, plan.state, `the stop switch had no platform key to find and stop the ${role} session; check the platform and stop it there`, 'The stop switch cancelled the session run.', STOP_ASK);
   } else if (ended.some((s) => s.running)) {
-    toNeedsAnswer(plan, plan.state, `the ${role} session could not be confirmed stopped; check it at its link and stop it there`, 'Its result is not applied.');
+    toNeedsAnswer(plan, plan.state, `the ${role} session could not be confirmed stopped; check it at its link and stop it there`, 'Its result is not applied.', STOP_ASK);
   } else {
     plan.say.push('Its result is not applied. When the owner resumes, the agent for the state starts again.');
   }
