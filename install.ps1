@@ -252,7 +252,7 @@ function Install-Skill([string]$Tool, [string]$From, [string]$To) {
 
 function Get-Children([string]$Path, [switch]$Directory) {
     if (-not (Test-Path -LiteralPath $Path)) { return @() }
-    Get-ChildItem -LiteralPath $Path -Directory:$Directory | Where-Object { $_.Name -ne '.gitkeep' }
+    Get-ChildItem -LiteralPath $Path -Directory:$Directory | Where-Object { $_.Name -notlike '.*' }   # hidden files are skipped, as the bash globs do
 }
 
 # Where every preset item goes, as @(mode, src, dst).
