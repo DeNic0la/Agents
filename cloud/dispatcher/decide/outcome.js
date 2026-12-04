@@ -7,7 +7,7 @@
 const L = require('./labels');
 const { Plan } = require('./plan');
 const { toNeedsAnswer, reviewRound, FAILED_ASK, STOP_ASK, SESSION_RETRIES: RETRIES } = require('./index');
-const { withAsk } = require('./ask');
+const { withAsk, SPEC_ASK, untrusted } = require('./ask');
 const { routeLabel } = require('./ready');
 const { higher } = require('./merge-class');
 const { fence } = require('./task');
@@ -152,17 +152,20 @@ function validateResult(role, r, number, settings) {
 // the dispatcher's comment both open with it.
 const APPROVE_OR_COMMENT = { name: 'comment', effect: 'the agent revises' };
 const ASKS = {
-  spec: { kind: 'approval', ask: 'Approve the spec in the marked section of this issue.', how: 'add the `approved` label, or comment to have the spec revised' },
+  // Over the cap, the spec starts only with `budget:extend` as well (Definition of Ready, item 7).
+  spec: (r, { capUsd, extended } = {}) => (Number.isFinite(capUsd) && r.estimateUsd > capUsd && !extended
+    ? { ...SPEC_ASK, how: 'add the `approved` label and the `budget:extend` label, or comment to have the spec revised' }
+    : SPEC_ASK),
   questions: { kind: 'answers', ask: 'Answer the questions in the agent\'s comment.', how: 'comment your answers on this issue' },
   objection: {
     kind: 'decision',
     ask: 'An agent advises against this issue; decide whether it goes on anyway.',
-    options: [{ name: 'add `approved`', effect: 'the issue is built as specified, over the objection' }, APPROVE_OR_COMMENT],
-    how: 'add the `approved` label to go on anyway, or comment to have the agent revise',
+    options: [{ name: 'add `approved`', effect: 'a `route:direct` issue becomes ready; any other goes back to the agent that objected, and the spec it writes needs your approval again' }, APPROVE_OR_COMMENT],
+    how: 'add the `approved` label to set the objection aside, or comment to have the agent revise',
   },
   'out-of-scope': (r) => ({
     kind: 'decision',
-    ask: `This request matches a rejection recorded in ${code(r.record)}; say whether that still holds.`,
+    ask: `This request matches a rejection recorded in ${code(untrusted(r.record))}; say whether that still holds.`,
     options: [{ name: 'still holds', effect: 'the agent adds the issue to that record and closes it' }, { name: 'reconsider', effect: 'the record is removed and triage continues' }],
     how: 'comment "still holds" or "reconsider" on this issue',
   }),
@@ -176,26 +179,33 @@ const ASKS = {
     kind: 'decision',
     ask: `Decide whether to merge #${pull.number}; it is \`merge:human\`, so only you merge it.`,
     options: [{ name: 'merge', effect: 'the change lands' }, { name: 'do not merge', effect: 'comment what to change, or close the pull request' }],
-    recommended: r.merge ? `merge, because ${sentence(r.explanation || '')}` : `do not merge, because ${sentence(r.explanation || '')}`,
+    recommended: r.merge ? `merge, because ${sentence(untrusted(r.explanation))}` : `do not merge, because ${sentence(untrusted(r.explanation))}`,
     how: r.merge ? `merge the pull request #${pull.number}, or comment what to change` : `comment what to change on this issue, or close the pull request #${pull.number}`,
   }),
 };
 const AGENT_ASKS = ['spec', 'questions', 'objection', 'out-of-scope'];
+// The cap a spec's estimate is held against, from the issue's labels and record.
+function specCap(labelList, settings, record) {
+  const labels = labelList instanceof Set ? labelList : new Set(labelList);
+  const route = routeLabel(labels);
+  return { capUsd: route ? capOf(L.routeOf(route), settings, record) : undefined, extended: labels.has(L.BUDGET_EXTEND) };
+}
 const askFor = (outcome, ...args) => (typeof ASKS[outcome] === 'function' ? ASKS[outcome](...args) : ASKS[outcome] || null);
 
 // What the agent identity does on GitHub: the spec in the marked section (CW-8), its
 // comment and the issues it opens. Split issues name the issue they come from (CW-21);
 // every one is `origin:agent` by author.
-function agentActions(role, r, number) {
+function agentActions(role, r, number, cap) {
   const issues = (r.file || []).map((i) => ({ kind: 'file', title: i.title, body: i.body }));
   if (r.outcome === 'split') issues.push(...r.issues.map((i) => ({ kind: 'split', title: i.title, body: `${i.body.trim()}\n\nSplit from #${number}.` })));
   if (r.outcome === 'recommendations') issues.push(...(r.issues || []).map((i) => ({ kind: 'recommendation', title: i.title, body: i.body })));
   const spec = r.outcome === 'spec' ? r.spec.trim() : null;
   const pull = ['pushed', 'recorded'].includes(r.outcome) ? { title: r.title.trim(), body: r.body } : null;
   // The agent's own comment opens with the block where the outcome always waits on the owner.
-  // The review's `recommend` and the over-cap case depend on state the dispatcher knows, so
-  // only its comment carries those.
-  const ask = AGENT_ASKS.includes(r.outcome) ? askFor(r.outcome, r) : null;
+  // A spec's block names `budget:extend` when its estimate is over `cap` ({ capUsd, extended }, from
+  // specCap), so the owner sees one block. The review's `recommend` and the over-cap case depend
+  // on state only the dispatcher has, so only its comment carries those.
+  const ask = AGENT_ASKS.includes(r.outcome) ? askFor(r.outcome, r, cap) : null;
   const text = role === 'review' && REVIEW_OUTCOMES.includes(r.outcome) ? reviewComment(r)
     : typeof r.comment === 'string' && r.comment.trim() ? r.comment : null;
   const comment = text === null ? null : withAsk(ask, text);
@@ -303,16 +313,15 @@ const REFINE = {
     // D94: the route the spec was written for, so a later change to `full` plans it again.
     plan.remember({ estimateUsd: r.estimateUsd, specRoute: ctx.role === 'plan' ? 'full' : L.routeOf(routeLabel(plan.labels)) });
     plan.setState('needs-approval');
-    plan.needs(askFor('spec', r));
+    const { capUsd, extended } = specCap(plan.labels, ctx.settings, ctx.record);
+    plan.needs(askFor('spec', r, { capUsd, extended }));
     // Raised here, so the approval request names the class that applies; the later call is a no-op.
     if (r.raiseMerge) raiseMerge(plan, r.raiseMerge, r.raiseReason.trim());
     const route = routeLabel(plan.labels);
     const merge = mergeLabel(plan.labels);
     plan.say.push(`The spec is in this issue's marked section: route ${route ? code(route) : '(none)'}, merge class ${merge ? code(merge) : '(none)'}, estimate ${usd(r.estimateUsd)}. Add \`approved\` to build it as it stands now, or comment to have it revised (CW-34).`);
-    const cap = route ? capOf(L.routeOf(route), ctx.settings, ctx.record) : undefined;
-    if (Number.isFinite(cap) && r.estimateUsd > cap && !plan.has(L.BUDGET_EXTEND)) {
-      plan.say.push(`The estimate is above the ${L.routeOf(route)} cap of ${usd(cap)}, so it starts only with \`budget:extend\` as well (Definition of Ready, item 7).`);
-      plan.needs({ ...plan.ask, how: 'add the `approved` label and the `budget:extend` label, or comment to have the spec revised' });
+    if (Number.isFinite(capUsd) && r.estimateUsd > capUsd && !extended) {
+      plan.say.push(`The estimate is above the ${L.routeOf(route)} cap of ${usd(capUsd)}, so it starts only with \`budget:extend\` as well (Definition of Ready, item 7).`);
     }
     return undefined;
   },
@@ -539,7 +548,7 @@ function dispatcherOutcome({ role, view, record = {}, session, text, created = [
   }
   if (session.running) {
     // The platform still reports it running: a retry could run a second paid session.
-    toNeedsAnswer(plan, state, `the ${role} session could not be confirmed stopped; check it at its link and stop it there`, `The ${role} session may still be running.`, STOP_ASK);
+    toNeedsAnswer(plan, state, `the ${role} session could not be confirmed stopped; check it at its link and stop it there`, `The ${role} session${session.id ? ` [${session.id}](${session.link})` : ''} may still be running.`, STOP_ASK);
   } else if (r) {
     if (record.failures) plan.remember({ failures: null });
     // A new triage result replaces the old route's estimate (DoR item 7).
@@ -549,8 +558,9 @@ function dispatcherOutcome({ role, view, record = {}, session, text, created = [
     if (handler) handler(plan, r, ctx);
     else toNeedsAnswer(plan, state, `the dispatcher can't act on the ${role} outcome ${code(r.outcome)} yet`, 'Not built yet.');
     // One block per wait: the agent's comment carries it for these outcomes (agentActions),
-    // so the dispatcher's follow-up comment does not repeat it. A failure keeps its own.
-    if (AGENT_ASKS.includes(r.outcome) && created.some((c) => c.kind === 'comment') && plan.ask && ![FAILED_ASK, STOP_ASK].includes(plan.ask)) plan.needs(null);
+    // so the dispatcher's follow-up comment does not repeat it. A failure keeps its own, and
+    // so does a spec, whose block only the dispatcher writes.
+    if (AGENT_ASKS.includes(r.outcome) && created.some((c) => c.kind === 'comment') && plan.ask && JSON.stringify(plan.ask) === JSON.stringify(askFor(r.outcome, r, specCap(plan.labels, settings, record))) && ![FAILED_ASK, STOP_ASK].includes(plan.ask)) plan.needs(null);
     if (r.raiseMerge && !plan.close) raiseMerge(plan, r.raiseMerge, r.raiseReason.trim());
   } else if (session.phase === 'budget') {
     budgetReached(plan, ctx);
@@ -561,4 +571,4 @@ function dispatcherOutcome({ role, view, record = {}, session, text, created = [
   return { plan, result: r };
 }
 
-module.exports = { parseResult, validateResult, agentActions, dispatcherOutcome, scrubSecrets, reviewComment, OUTCOMES };
+module.exports = { specCap, parseResult, validateResult, agentActions, dispatcherOutcome, scrubSecrets, reviewComment, OUTCOMES };

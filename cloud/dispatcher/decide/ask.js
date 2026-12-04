@@ -2,6 +2,8 @@
 // the owner sees at a glance what is required. Pure: a description in, Markdown out.
 'use strict';
 
+const { neutralizeMarkers } = require('./markers');
+
 const KINDS = {
   approval: 'Only your approval',
   decision: 'A decision',
@@ -9,7 +11,16 @@ const KINDS = {
   action: 'An action only you can do',
 };
 
-const one = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+// Text in the block can come from an agent or an issue: one line, no mention that notifies
+// someone, no `<!--` that opens a hidden comment.
+const one = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/<!--/g, '<\\!--').replace(/@(?=\w)/g, '@\u200b').trim();
+
+// Untrusted text inside the block's own wording (a record path, an agent's explanation):
+// also no backtick, so it cannot close or open a code span.
+const untrusted = (s) => one(s).replace(/`/g, "'");
+
+// The approval of a spec: shared by the agent's outcome and a spec that changed after approval.
+const SPEC_ASK = { kind: 'approval', ask: 'Approve the spec in the marked section of this issue.', how: 'add the `approved` label, or comment to have the spec revised' };
 
 // `ask`: { kind: 'approval' | 'decision' | 'answers' | 'action', ask, options?: [{ name, effect }],
 // recommended?, how }. Options are left out for an approval only.
@@ -26,7 +37,7 @@ function askBlock(ask) {
 }
 
 // The block above `text`, as one comment body.
-const withAsk = (ask, text) => (ask ? `${askBlock(ask)}\n\n${text}` : text);
+const withAsk = (ask, text) => (ask ? `${neutralizeMarkers(askBlock(ask))}\n\n${text}` : text);
 
 // What a waiting issue needs, from its labels alone (the status issue has nothing else).
 function kindOfWaiting(labels, state) {
@@ -38,4 +49,4 @@ function kindOfWaiting(labels, state) {
   return null;
 }
 
-module.exports = { KINDS, askBlock, withAsk, kindOfWaiting };
+module.exports = { KINDS, SPEC_ASK, untrusted, askBlock, withAsk, kindOfWaiting };

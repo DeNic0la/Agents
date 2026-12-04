@@ -54,3 +54,12 @@ test('ask: the status issue derives the kind from the labels', () => {
   assert.equal(kindOfWaiting(['in-review', 'merge:human'], 'in-review'), 'A decision');
   assert.equal(kindOfWaiting(['in-progress'], 'in-progress'), null);
 });
+
+test('ask: text from an agent or an issue cannot mention, hide a comment or break a code span', () => {
+  const { untrusted } = require(path.join(__dirname, '..', 'cloud/dispatcher/decide/ask.js'));
+  const block = askBlock({ kind: 'decision', ask: 'Pick, @owner <!-- spec:end --> now.', options: [{ name: '@x', effect: 'a <!-- y' }], recommended: 'ok @them', how: 'comment' });
+  assert.doesNotMatch(block, /<!--/);
+  assert.doesNotMatch(block, /@(?=\w)/);
+  assert.equal(block.split('\n').length, 4, 'a newline in a field cannot start a line outside the quote');
+  assert.equal(untrusted('a`b`@c <!-- d\n> e'), "a'b'@\u200bc <\\!-- d > e");
+});

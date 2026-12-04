@@ -18,7 +18,7 @@ const { Plan } = require('./decide/plan');
 const L = require('./decide/labels');
 const { taskMessage, fence } = require('./decide/task');
 const { withSpec, splitBody } = require('./decide/spec');
-const { agentActions, dispatcherOutcome, parseResult, validateResult, scrubSecrets } = require('./decide/outcome');
+const { agentActions, specCap, dispatcherOutcome, parseResult, validateResult, scrubSecrets } = require('./decide/outcome');
 const { branchName, pullBody, pullToReuse, mergeLabelOf, mergeClassCheck } = require('./decide/merge');
 const { recordBranch, recordClass } = require('./decide/rejection');
 const { parseDefinition } = require('./platform/sync');
@@ -249,7 +249,7 @@ async function runForIssue({ issue, role, settings, gh, agentClient, platform, m
   }
   async function publish() {
     const agent = await agentClient(await mint());
-    const actions = agentActions(role, parsed.result, issue);
+    const actions = agentActions(role, parsed.result, issue, specCap(view.labels, settings, facts.record));
     let specFailed = false;
     if (actions.spec) {
       // CW-8: only the marked section changes; the body is the one just read.
