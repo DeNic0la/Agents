@@ -1354,23 +1354,75 @@ cmd_check() {
       END { if (file != "" && !model) print file }
     ' "${agent_files[@]}")
   fi
-  # Claude Code lists a skill set to "name-only" in the default settings' skillOverrides without its description.
-  local -a name_only=()
+  # Claude Code lists a skill set to "name-only" in skillOverrides without its description. Every settings file an
+  # install can pick (the default and each environment's) has to agree, so each one is read once, here.
+  # Every "skill": "value" pair counts, also several on one line. An explicit value is a decision, so the values
+  # of a skill must be equal in all files. The one place for the exceptions, which keep their description on
+  # purpose: docs/decisions/0002-name-only-skill-listing-and-skill-router.md
+  local -a listing_exceptions=(skill-router dependency-vetting)
+  local -a settings_files=() candidates=("$AGENTS_DIR/tools/claude/settings.json") lens=()
+  local -A override_val=() override_seen=()
+  local sf sfl k v val vals distinct missing_n
+  for sf in "$AGENTS_DIR"/tools/environments/*/claude/settings.json; do [ -f "$sf" ] && candidates+=("$sf"); done
+  for sf in "${candidates[@]}"; do
+    sfl="${sf#"$AGENTS_DIR"/}"
+    if [ ! -r "$sf" ]; then err "$sfl: can't read the file"; continue; fi
+    local has_block=""
+    while IFS=' ' read -r k v; do
+      if [ "$k" = "@block" ]; then has_block=1; continue; fi
+      override_val["$sf|$k"]="$v"; override_seen["$k"]=1
+    done < <(tr ',{' '\n\n' < "$sf" | awk '
+      /"skillOverrides"/ { inb = 1; print "@block"; next }
+      inb {
+        if (match($0, /"[a-z0-9-]+"[ \t]*:[ \t]*"[A-Za-z-]+"/)) {
+          pair = substr($0, RSTART, RLENGTH); split(pair, p, "\"")
+          print p[2], p[4]
+        }
+        if ($0 ~ /}/) inb = 0
+      }')
+    if [ -z "$has_block" ]; then err "$sfl has no skillOverrides block"; continue; fi
+    settings_files+=("$sf")
+  done
   local listing=0 listing_count=0 claude_listing=0 name_only_count=0
-  while IFS= read -r n; do name_only+=("$n"); done < <(sed -n 's/^[[:space:]]*"\([a-z0-9-]*\)":[[:space:]]*"name-only".*/\1/p' "$AGENTS_DIR/tools/claude/settings.json" 2>/dev/null)
   for dir in "$SRC"/skills/*/; do
     n="${dir%/}"; n="${n##*/}"
     [ -z "${fact[$n/user-claude]-}" ] || continue
     desc="${fact[$n/description]-}"
     listing=$((listing + ${#n} + ${#desc})); listing_count=$((listing_count + 1))
-    if in_list "$n" ${name_only[@]+"${name_only[@]}"}; then
-      claude_listing=$((claude_listing + ${#n})); name_only_count=$((name_only_count + 1))
-    else
-      claude_listing=$((claude_listing + ${#n} + ${#desc}))
+    lens+=("$((${#n} + ${#desc})) $n")
+    if [ "${#settings_files[@]}" -gt 0 ]; then
+      vals=""; distinct=""; missing_n=0
+      for sf in "${settings_files[@]}"; do
+        sfl="${sf#"$AGENTS_DIR"/}"
+        val="${override_val[$sf|$n]-}"
+        if [ -z "$val" ]; then missing_n=$((missing_n + 1)); val="missing"; fi
+        vals="$vals${vals:+, }$val in $sfl"
+        case " $distinct " in *" $val "*) ;; *) distinct="$distinct $val" ;; esac
+      done
+      if [ "$(set -- $distinct; echo $#)" -gt 1 ]; then
+        err "skill $n has different skillOverrides values: $vals - make every settings file agree"
+      elif [ "$missing_n" -gt 0 ] && ! in_list "$n" ${listing_exceptions[@]+"${listing_exceptions[@]}"}; then
+        err "skill $n is agent-invoked but has no entry in skillOverrides of any settings file, so Claude Code lists its full description - add \"name-only\" to every settings file, or add it to listing_exceptions in bin/agents (see docs/decisions/0002-name-only-skill-listing-and-skill-router.md)"
+      fi
+      if [ "${override_val[${settings_files[0]}|$n]-}" = "name-only" ]; then
+        claude_listing=$((claude_listing + ${#n})); name_only_count=$((name_only_count + 1))
+        continue
+      fi
+    fi
+    claude_listing=$((claude_listing + ${#n} + ${#desc}))
+  done
+  for k in "${!override_seen[@]}"; do
+    if [ ! -d "$SRC/skills/$k" ] || [ -n "${fact[$k/user-claude]-}" ]; then
+      warn "skillOverrides names $k, which isn't an agent-invoked skill in preset/skills - remove the stale entry"
     fi
   done
   echo "note: $listing_count agent-invoked skills put $listing characters of names and descriptions into every Codex and Copilot session (Codex's listing budget is 2% of the context window)"
   echo "note: in Claude Code, $name_only_count of them are listed by name only (skillOverrides), so they take $claude_listing characters (its budget is 1% of the context window)"
+  local ceiling="${AGENTS_LISTING_CEILING:-24000}"
+  case "$ceiling" in ''|*[!0-9]*) ceiling=24000 ;; esac
+  if [ "$listing" -gt "$ceiling" ]; then
+    warn "the Codex and Copilot listing is $listing characters, over the ceiling of $ceiling (AGENTS_LISTING_CEILING); longest: $(printf '%s\n' ${lens[@]+"${lens[@]}"} | sort -rn | head -3 | awk '{ printf "%s%s (%d)", (NR > 1 ? ", " : ""), $2, $1 }') - shorten those descriptions"
+  fi
 
   # Plain text files only: links don't survive a Windows checkout, and agents can't read binaries.
   # One search per rule, not per file, so it stays fast in Git Bash.

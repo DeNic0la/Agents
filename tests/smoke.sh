@@ -194,6 +194,15 @@ EOF
 check "agents check runs with a bad recipe" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
 check "agents check names the recipe without output: specifics" grep -qE "agents/recipes/smoke-bad.md.*output: specifics" "$TMP/out"
 rm "$TMP/repo/preset/agents/recipes/smoke-bad.md"
+# The environment's settings (a fixture without skillOverrides) lack the default settings' name-only entries.
+check "agents check runs with an environment lacking name-only entries" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check fails once when an environment has no skillOverrides block" test "$(grep -c "tools/environments/smoke/claude/settings.json has no skillOverrides block" "$TMP/out")" = 1
+# A minified file with one explicit value that differs from the default settings.
+put "$TMP/repo/tools/environments/smoke-min/claude/settings.json" <<< '{"skillOverrides":{"agents-md-improver":"off"},"x":1}'
+check "agents check runs with a minified environment file" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check reads a minified file and compares values" grep -qE "^error: skill agents-md-improver has different skillOverrides values: name-only in tools/claude/settings.json.*off in tools/environments/smoke-min/claude/settings.json" "$TMP/out"
+rm -r "$TMP/repo/tools/environments/smoke-min"
+check "agents check warns above the listing ceiling" eval 'AGENTS_LISTING_CEILING=100 agents_in "$proj" check; grep -qE "^warning: the Codex and Copilot listing is [0-9]+ characters, over the ceiling of 100 .*longest: " "$TMP/out"'
 
 # The old list of checkouts, a file called projects, becomes checkouts.
 checkouts="$HOME/.agents/local/checkouts"
