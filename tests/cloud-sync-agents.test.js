@@ -422,7 +422,7 @@ test('CK-4: dedupe with read_only writes nothing, counts versions and logs the p
   const res = await run(plat, REPO, 'live', { ...DEDUPE, SYNC_READ_ONLY: 'true' });
   assert.equal(res.code, 0);
   assert.deepEqual(writes(plat), []);
-  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha (1 versions)'), res.lines.join('\n'));
   assert.ok(res.lines.includes('would delete skill_dup_2 (5 versions)'), res.lines.join('\n'));
   assert.ok(res.lines.includes('would delete skill_dup_3 (1 versions)'));
   assert.ok(res.lines.some((l) => /plan below assumes the deletions/.test(l)));
@@ -519,6 +519,27 @@ test('CK-4: a failing skill delete midway stops, logs the earlier deletions and 
   assert.ok(!lines.includes('deleted skill_dup_3'));
   assert.ok(lines.some((l) => /skill_dup_3 may be half-deleted/.test(l)));
   assert.ok(!plat.state.calls.includes('POST /v1/agents'));
+});
+
+test('CK-4: a kept skill without versions fails before any write and deletes nothing', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_1: [] };
+  await assert.rejects(run(plat, REPO, 'live', DEDUPE), /kept skill has no versions[\s\S]*skill_dup_1/);
+  assert.deepEqual(writes(plat), []);
+});
+
+test('CK-4: the agent list asks for archived agents only when dedupe is set', async () => {
+  const withDedupe = fakePlatform();
+  seedDuplicates(withDedupe);
+  await run(withDedupe, REPO, 'live', { ...DEDUPE, SYNC_READ_ONLY: 'true' });
+  const agentGets = (plat) => plat.state.requests.filter((r) => r.method === 'GET' && new URL(r.url).pathname === '/v1/agents');
+  assert.ok(agentGets(withDedupe).length > 0);
+  assert.ok(agentGets(withDedupe).every((r) => new URL(r.url).searchParams.get('include_archived') === 'true'));
+  const without = fakePlatform();
+  seedFirstRun(without);
+  await run(without, REPO, 'live', { SYNC_READ_ONLY: 'true' });
+  assert.ok(agentGets(without).every((r) => !new URL(r.url).searchParams.has('include_archived')));
 });
 
 test('CK-4: a skill without versions is flagged and not deleted', async () => {

@@ -65,8 +65,15 @@ function logPlan(plan, readOnly, log) {
 // and flagged (the sync's duplicate check then still stops). Returns the ids removed or planned.
 async function dedupeSkills({ client, groups, readOnly, log }) {
   const gone = [];
+  // Before any write: a kept skill without versions would leave the name with nothing usable.
+  const kept = new Map();
   for (const g of groups) {
-    log(readOnly ? `would keep ${g.keep} for ${g.name}` : `kept ${g.keep} for ${g.name}`);
+    const n = (await client.listSkillVersions(g.keep)).length;
+    if (!n) throw new Error(`skill ${g.name}: the kept skill has no versions (${g.keep}; duplicates ${g.remove.join(', ')}); nothing deleted, fix it by hand`);
+    kept.set(g.keep, n);
+  }
+  for (const g of groups) {
+    log(readOnly ? `would keep ${g.keep} for ${g.name} (${kept.get(g.keep)} versions)` : `kept ${g.keep} for ${g.name}`);
     for (const id of g.remove) {
       const versions = await client.listSkillVersions(id);
       if (!versions.length) {
