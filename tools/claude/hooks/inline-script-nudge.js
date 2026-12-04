@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Claude Code hook: register it for PreToolUse with matcher Bash. When a Bash command carries a long
+// inline python or node body, it adds a note for the agent to write the script with Write and run the
+// file instead. It never blocks or decides; on any error it stays silent. Settings may register it once
+// per `if` rule with the interpreter as an argument, which keeps the handlers distinct; the hook ignores it.
+'use strict';
+
+// A body is long above either limit: more than a few lines, or a one-liner chained with `;`.
+const MAX_LINES = 5;
+const MAX_CHARS = 400;
+
+// The interpreter as a command word, not the end of a file name such as `x.py`.
+const INTERPRETER = String.raw`(?<![\w.-])(python3?|py|node)`;
+
+// A heredoc fed to python or node as its script: `python3 - <<'PY'`, `node <<EOF`.
+const HEREDOC = new RegExp(INTERPRETER + String.raw`(?:\s+-[\w=-]+)*(?:\s+-(?:\s+[^\s<|;&]+)*)?\s*<<\s*(['"]?)([A-Za-z_]\w*)\2`, 'g');
+
+// A quoted script argument: `python -c "..."`, `node -e '...'`.
+const ARGUMENT = new RegExp(INTERPRETER + String.raw`(?:\s+-[\w=-]+)*?\s+-[ce]\s+(?=['"])`, 'g');
+
+// One piece of a shell word: a single- or double-quoted string (a double-quoted one may escape its
+// quote) or an escaped character, as in the `'\''` that puts an apostrophe into a single-quoted body.
+const PIECE = /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])/y;
+
+// The text of the shell word that starts at `index`, without its quotes.
+function shellWord(command, index) {
+  let text = '';
+  PIECE.lastIndex = index;
+  for (let m; (m = PIECE.exec(command)); ) text += m[1] ?? m[2] ?? m[3];
+  return text;
+}
+
+const language = name => (name === 'node' ? 'node' : 'python');
+
+// The inline bodies in a command, as { lang, lines, chars }.
+function inlineBodies(command) {
+  const found = [];
+  const add = (name, body) => {
+    const text = body.replace(/^\n+|\n+$/g, '');
+    found.push({ lang: language(name), lines: text.split('\n').length, chars: text.length });
+  };
+  for (const m of command.matchAll(HEREDOC)) {
+    const rest = command.slice(m.index + m[0].length).split('\n').slice(1);
+    const end = rest.indexOf(m[3]);
+    add(m[1], rest.slice(0, end < 0 ? rest.length : end).join('\n'));
+  }
+  for (const m of command.matchAll(ARGUMENT)) add(m[1], shellWord(command, m.index + m[0].length));
+  return found;
+}
+
+function nudge(command) {
+  const long = inlineBodies(command).find(b => b.lines > MAX_LINES || b.chars > MAX_CHARS);
+  if (!long) return null;
+  return `This Bash command carries an inline ${long.lang} body of ${long.lines} lines and ${long.chars} characters. ` +
+    'Next time, write it to the scratchpad with Write and run the file.';
+}
+
+let data = '';
+process.stdin.on('data', c => (data += c));
+process.stdin.on('end', () => {
+  try {
+    const input = JSON.parse(data);
+    const note = input.tool_name === 'Bash' && nudge(String(input.tool_input.command));
+    if (note) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: note } }));
+  } catch {}
+  process.exit(0);
+});
