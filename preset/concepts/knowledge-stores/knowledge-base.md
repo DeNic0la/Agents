@@ -13,7 +13,7 @@ Read when setting up or changing a knowledge base: a store of domain knowledge t
 | `.ledger.jsonl` | one line per source looked at | none |
 | `<store>.py` | the script below | - |
 
-The global `AGENTS.md` gets one short section: nothing is preloaded, search before answering from memory, and ingest with or without asking, as the user decides.
+The machine-local instructions (`~/.agents/local/AGENTS.md`, never the preset's shared global file) get one short section: nothing is preloaded, search before answering from memory, and ingest with or without asking, as the user decides.
 
 ## Record format
 
