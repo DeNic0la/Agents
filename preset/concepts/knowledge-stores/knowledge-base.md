@@ -13,18 +13,18 @@ Read when setting up or changing a knowledge base: a store of domain knowledge t
 | `.ledger.jsonl` | one line per source looked at | none |
 | `<store>.py` | the script below | - |
 
-The global `AGENTS.md` gets one short section: nothing is preloaded, search before answering from memory, and ingest without asking (or with asking, as the user decides).
+The global `AGENTS.md` gets one short section: nothing is preloaded, search before answering from memory, and ingest with or without asking, as the user decides.
 
 ## Record format
 
 ```
 ## <Topic> · <Key> · <title>
-<up to about 12 lines: the rule, codes, limits, exceptions, open questions>
-Status: confirmed|observed|assumed · Valid: <from>–<to> · Review: <token> · As of: dd.mm.yyyy · Source: <kind, date, origin>
+<about 12 lines, at most 15: the rule, codes, limits, exceptions, open questions>
+Status: confirmed|observed|assumed · Valid: <from>..<to> · Review: <token> · As of: dd.mm.yyyy · Source: <kind, date, origin>
 ```
 
 - **Status:** `confirmed` when a spec, the vendor or an authoritative document says so; `observed` when it was seen in data or code; `assumed` for an interpretation, with whose it is.
-- **Valid:** release tokens of the form `<line>-<release>`, one line per product or component that releases on its own. An open end is `<line>-<release>–`, an unknown range `?`.
+- **Valid:** a range of release tokens of the form `<line>-<release>`, where a line is a product or component that releases on its own: `core-3.2..core-3.4`. An open end is `core-3.2..`, an unknown range `?`. A rule that depends on two lines lists both ranges, comma-separated: `core-3.2.., app-26B..`.
 - **Review:** a date (`dd.mm.yyyy`), a release token, or `none`. Nothing else.
 - A changed value keeps one `Was: <old value> (until dd.mm.yyyy)` line; older history goes.
 - Write in the language agents search in, and keep the source's own term next to its translation, so a search with either word hits.
@@ -35,7 +35,7 @@ Status: confirmed|observed|assumed · Valid: <from>–<to> · Review: <token> ·
 
 Triggers: a new document in the inbox folder, a sanitized export, a meeting transcript the agent read, the user stating how the domain behaves, or an analysis that established a domain fact. Ingest at the next natural pause and report it in one line.
 
-1. Ask the ledger whether the source is known (`ledger-has`). Known: stop.
+1. Ask the ledger whether the source is known (`ledger-has`). Known: stop. The ledger keys on the original as received (its hash, computed without reading it), never on a sanitized copy, so the inbox check and the ingest agree.
 2. Sanitize first: an export with personal or secret data is read only as its sanitized copy.
 3. Route by `INDEX.md`. A new topic needs at least three records or a whole spec; anything smaller goes into the closest topic.
 4. Search the key words. Update a matching record in place, else add one.
@@ -46,7 +46,7 @@ A backlog of more than about five sources goes to one subagent on the standard t
 
 ## Evict
 
-In a regular maintenance run (weekly suits most stores), give `due` the releases now in production. For each record it lists, keep it with a new `Review`, condense it to one line with `Review: none`, or delete it. A record whose `Valid` ended before production stays only while older cases still come up.
+In a regular maintenance run (weekly suits most stores), give `due` the releases now in production. For each record it lists, keep it with a new `Review`, condense it to one line with `Review: none`, or delete it. A record whose `Valid` ended before production is condensed to one line, unless the user says cases from older releases still come up.
 
 ## The script
 
@@ -55,7 +55,7 @@ One file, standard library only (Python run with `uv run`, or the language the m
 | Command | Does |
 |---|---|
 | `search <words> [--max N]` | Returns whole records (and topic headers) that contain every word, case-insensitive with accents folded, ranked by hits with a title hit weighing more. Short words match whole words only; longer ones also match inside compounds. With no full match it says so and shows the best partial matches. With no hit it points to `INDEX.md`. |
-| `check` | Fails on: `INDEX.md` missing or over its cap, a topic file over its cap or without an index line, a malformed header or meta line, a header topic that differs from its file, a duplicate key, too many body lines, a `Review` that is neither a date, a release token nor `none`. |
+| `check` | Fails on: `INDEX.md` missing or over its cap, a topic file over its cap or without an index line, a malformed header or meta line, a header topic that differs from its file, a duplicate key, more than 15 body lines, a `Valid` that isn't a range of release tokens or `?`, a `Review` that is neither a date, a release token nor `none`. |
 | `due --<line> <release> ... [--today dd.mm.yyyy]` | Lists the records whose review date has passed, whose review release is in production, or whose `Valid` ended before production, each with the three choices. |
 | `ledger-has <file or id>` | `seen` or `new`. A file is identified by the SHA-256 of its content, so a renamed copy is still known; a source without a file (a meeting) by a prefixed id such as `meeting:<id>`. |
 | `ledger-add <file or id> --outcome ingested\|nothing\|skipped [--topics A,B] [--note text]` | Appends `{"id", "origin", "outcome", "topics", "note", "at"}` as one JSON line. |
