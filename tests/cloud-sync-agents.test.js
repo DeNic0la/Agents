@@ -150,7 +150,16 @@ function fakePlatform() {
     }
     if (init.method === 'DELETE') {
       const m = /^\/v1\/skills\/([^/]+)(?:\/versions\/([^/]+))?$/.exec(p);
-      if (m[2]) return reply({ type: 'skill_version_deleted', id: m[2] });
+      if (m[2]) {
+        const vs = state.skills.find((x) => x.id === m[1]);
+        state.versions = state.versions || {};
+        state.versions[m[1]] = state.versions[m[1]] || (vs ? [vs.latest_version_id] : []);
+        if (state.versions[m[1]].length <= 1) {
+          return reply({ error: { message: "cannot delete a Skill's only version. Delete the Skill, or create another version first" } }, 400);
+        }
+        state.versions[m[1]] = state.versions[m[1]].filter((v) => v !== m[2]);
+        return reply({ type: 'skill_version_deleted', id: m[2] });
+      }
       if (state.failDelete && state.failDelete.includes(m[1])) return reply({ error: { message: 'cannot delete' } }, 400);
       state.skills = state.skills.filter((x) => x.id !== m[1]);
       return reply({ type: 'skill_deleted', id: m[1] });
@@ -439,7 +448,11 @@ test('CK-4: dedupe keeps the referenced skill and deletes the versions and then 
   assert.ok(res.lines.includes('deleted skill_dup_2'));
   assert.ok(res.lines.includes('deleted skill_dup_3'));
   const calls = plat.state.calls;
-  assert.ok(calls.indexOf('DELETE /v1/skills/skill_dup_2/versions/v3') < calls.indexOf('DELETE /v1/skills/skill_dup_2'));
+  assert.ok(calls.indexOf('DELETE /v1/skills/skill_dup_2/versions/v2') < calls.indexOf('DELETE /v1/skills/skill_dup_2'));
+  // the last version is never deleted on its own; a one-version skill goes with a single skill delete
+  assert.ok(!calls.includes('DELETE /v1/skills/skill_dup_2/versions/v3'));
+  assert.ok(calls.includes('DELETE /v1/skills/skill_dup_3'));
+  assert.ok(!calls.some((c) => c.startsWith('DELETE /v1/skills/skill_dup_3/versions')));
   assert.ok(!calls.some((c) => c.startsWith('DELETE') && c.includes('skill_dup_1')));
   assert.deepEqual(plat.state.skills.map((x) => x.id).sort(), ['skill_dup_1', 'skill_seed_b']);
 });
@@ -449,7 +462,8 @@ test('CK-4: a paginated versions list is read to the end before the deletes', as
   seedDuplicates(plat);
   plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3', 'v4', 'v5'] };
   await run(plat, REPO, 'live', DEDUPE);
-  for (const v of ['v1', 'v2', 'v3', 'v4', 'v5']) assert.ok(plat.state.calls.includes('DELETE /v1/skills/skill_dup_2/versions/' + v), v);
+  assert.ok(!plat.state.calls.includes('DELETE /v1/skills/skill_dup_2/versions/v5'));
+  for (const v of ['v1', 'v2', 'v3', 'v4']) assert.ok(plat.state.calls.includes('DELETE /v1/skills/skill_dup_2/versions/' + v), v);
 });
 
 test('CK-4: with no skill referenced dedupe keeps the newest by updated_at, then created_at', () => {
@@ -517,7 +531,7 @@ test('CK-4: a failing skill delete midway stops, logs the earlier deletions and 
   await assert.rejects(main({ client, io: fakeIo(REPO), env: { ANTHROPIC_API_KEY: 'k', ...DEDUPE }, settings: { ...settings, mode: 'live' }, log: (l) => lines.push(l) }), /cannot delete/);
   assert.ok(lines.includes('deleted skill_dup_2'), lines.join('\n'));
   assert.ok(!lines.includes('deleted skill_dup_3'));
-  assert.ok(lines.some((l) => /skill_dup_3 may be half-deleted/.test(l)));
+  assert.ok(lines.some((l) => /skill_dup_3: nothing was deleted/.test(l)), lines.join('\n'));
   assert.ok(!plat.state.calls.includes('POST /v1/agents'));
 });
 
@@ -540,6 +554,17 @@ test('CK-4: the agent list asks for archived agents only when dedupe is set', as
   seedFirstRun(without);
   await run(without, REPO, 'live', { SYNC_READ_ONLY: 'true' });
   assert.ok(agentGets(without).every((r) => !new URL(r.url).searchParams.has('include_archived')));
+});
+
+test('CK-4: a failure after some versions names the versions already deleted', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3'] };
+  plat.state.failDelete = ['skill_dup_2'];
+  const lines = [];
+  const client = createPlatformClient({ apiKey: 'k', apiUrl: 'http://x', fetchImpl: plat.fetchImpl, sleep: async () => {} });
+  await assert.rejects(main({ client, io: fakeIo(REPO), env: { ANTHROPIC_API_KEY: 'k', ...DEDUPE }, settings: { ...settings, mode: 'live' }, log: (l) => lines.push(l) }), /cannot delete/);
+  assert.ok(lines.some((l) => /skill_dup_2 may be half-deleted: versions already deleted: v1, v2$/.test(l)), lines.join('\n'));
 });
 
 test('CK-4: a skill without versions is flagged and not deleted', async () => {

@@ -85,11 +85,19 @@ async function dedupeSkills({ client, groups, readOnly, log }) {
         gone.push(id);
         continue;
       }
+      // The platform refuses to delete a skill's only version: delete all but one, then the skill
+      // itself, which takes the last version with it.
+      const done = [];
       try {
-        for (const v of versions) await client.deleteSkillVersion(id, v.id);
+        for (const v of versions.slice(0, -1)) {
+          await client.deleteSkillVersion(id, v.id);
+          done.push(v.id);
+        }
         await client.deleteSkill(id);
       } catch (err) {
-        log(`::error::skill ${id} may be half-deleted (some versions or the skill itself are gone)`);
+        log(done.length
+          ? `::error::skill ${id} may be half-deleted: versions already deleted: ${done.join(', ')}`
+          : `::error::skill ${id}: nothing was deleted (the first call failed)`);
         throw err;
       }
       log(`deleted ${id}`);
