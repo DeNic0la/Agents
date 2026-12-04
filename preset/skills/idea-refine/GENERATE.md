@@ -16,7 +16,7 @@ Generate `.agents/skills/idea-refine/`: a version of the idea refinement skill g
    - Real constraints: stack, platforms, deployment targets, team size, compliance or performance limits.
    - Which related skills exist here (for example an interview or spec-writing skill) to hand off to.
 2. **Write `SKILL.md`** with frontmatter `name: idea-refine` and a `description` that says what it does and when to use it. Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Sections:
-   - **Overview** and **When to Use:** turn vague ideas into sharp, actionable concepts through divergent then convergent thinking, with hand-offs to this repo's related skills when they exist.
+   - **Overview** and **When to Use:** turn vague ideas into sharp, actionable concepts through divergent then convergent thinking, with hand-offs to this repo's related skills when they exist (a settled outcome whose open question is how to build it goes to `brainstorming`).
    - **Process,** as instructions:
      - Understand & Expand: restate the idea as a "How Might We", ask 3-5 sharpening questions (who it's for, what success looks like, real constraints, prior attempts, why now), then generate 5-8 variations through lenses such as inversion, constraint removal, audience shift, combination, simplification, 10x and expert lens, grounded in this repo's architecture and prior art.
      - Evaluate & Converge: cluster into 2-3 distinct directions, stress-test each on user value, feasibility and differentiation, and name hidden assumptions, killers and what is deliberately ignored. Be honest, not supportive.
