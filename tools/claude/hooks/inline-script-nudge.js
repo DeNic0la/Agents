@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Claude Code hook: register it for PreToolUse with matcher Bash. When a Bash command carries a long
 // inline python or node body, it adds a note for the agent to write the script with Write and run the
-// file instead. It never blocks or decides; on any error it stays silent.
+// file instead. It never blocks or decides; on any error it stays silent. Settings may register it once
+// per `if` rule with the interpreter as an argument, which keeps the handlers distinct; the hook ignores it.
 'use strict';
 
 // A body is long above either limit: more than a few lines, or a one-liner chained with `;`.

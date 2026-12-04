@@ -114,35 +114,35 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" python",
             "if": "Bash(python *)",
             "timeout": 10,
             "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" python3",
             "if": "Bash(python3 *)",
             "timeout": 10,
             "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" py",
             "if": "Bash(py *)",
             "timeout": 10,
             "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" node",
             "if": "Bash(node *)",
             "timeout": 10,
             "onFailure": "continue"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\"",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" uv",
             "if": "Bash(uv run *)",
             "timeout": 10,
             "onFailure": "continue"

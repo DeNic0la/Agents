@@ -54,6 +54,13 @@ test('a long one-line node -e body gets a nudge', () => {
   assert.match(h.additionalContext, /inline node body/);
 });
 
+test('a body is long above 5 lines or 400 characters', () => {
+  assert.ok(nudge(`python3 - <<'PY'\n${lines(6)}\nPY`), '6 lines');
+  const chars = n => `python -c "${'x'.repeat(n)}"`;
+  assert.ok(nudge(chars(401)), '401 characters');
+  assert.equal(run(chars(400)), '', '400 characters');
+});
+
 test('short bodies and heredocs for other programs stay silent', () => {
   for (const command of [
     `python3 - <<'PY' | tail -3\n${lines(5)}\nPY`,
