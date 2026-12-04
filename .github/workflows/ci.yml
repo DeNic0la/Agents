@@ -23,6 +23,11 @@ jobs:
           node-version: 22
       - run: bash bin/agents check
       - run: bash tests/smoke.sh
+      - run: bash tests/parity.sh parity-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-linux
+          path: parity-linux.txt
       - run: node --test "tests/*.test.js"
       - run: python3 -m unittest discover -s tests -p "test_*.py"
 
@@ -37,9 +42,35 @@ jobs:
       - name: smoke tests (${{ matrix.shell }})
         shell: cmd
         run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/smoke.ps1
+      - name: installer parity list (${{ matrix.shell }})
+        shell: cmd
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/parity.ps1 -Out parity-${{ matrix.shell }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-${{ matrix.shell }}
+          path: parity-${{ matrix.shell }}.txt
+
+  # install.sh and install.ps1 can't run on one runner (the bash one needs Linux, the
+  # PowerShell one Windows), so each job lists what it installed and this job diffs them.
+  parity:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: lists
+      - name: both installers install the same things
+        run: |
+          status=0
+          for edition in powershell pwsh; do
+            echo "== install.sh against install.ps1 in $edition"
+            diff -u lists/parity-linux/parity-linux.txt "lists/parity-$edition/parity-$edition.txt" || status=1
+          done
+          [ "$status" = 0 ] && echo "the lists are identical"
+          exit "$status"
 
   ci:
-    needs: [linux, windows]
+    needs: [linux, windows, parity]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -47,6 +78,7 @@ jobs:
         env:
           LINUX: ${{ needs.linux.result }}
           WINDOWS: ${{ needs.windows.result }}
+          PARITY: ${{ needs.parity.result }}
         run: |
-          echo "linux=$LINUX windows=$WINDOWS"
-          [ "$LINUX" = "success" ] && [ "$WINDOWS" = "success" ]
+          echo "linux=$LINUX windows=$WINDOWS parity=$PARITY"
+          [ "$LINUX" = "success" ] && [ "$WINDOWS" = "success" ] && [ "$PARITY" = "success" ]

@@ -1,0 +1,1 @@
+Not a subagent: only .md files count.
