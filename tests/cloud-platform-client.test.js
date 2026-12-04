@@ -37,6 +37,20 @@ async function withClient(handler, fn) {
   try { await fn(client, f.calls, sleeps); } finally { f.server.close(); }
 }
 
+test('skill removal: lists versions, deletes a version and then the skill', async () => {
+  await withClient(
+    (rec) => (rec.method === 'GET' ? [200, { data: [{ id: 'v1' }], next_page: null }] : [200, { id: 'x' }]),
+    async (client, calls) => {
+      assert.deepEqual(await client.listSkillVersions('skill_1'), [{ id: 'v1' }]);
+      await client.deleteSkillVersion('skill_1', 'v1');
+      await client.deleteSkill('skill_1');
+      assert.deepEqual(calls.map((c) => `${c.method} ${c.url.split('?')[0]}`), [
+        'GET /v1/skills/skill_1/versions', 'DELETE /v1/skills/skill_1/versions/v1', 'DELETE /v1/skills/skill_1',
+      ]);
+    },
+  );
+});
+
 test('sends the platform headers and the session request body', async () => {
   await withClient(() => [200, { id: 'sesn_1' }], async (client, calls) => {
     const resources = [{ type: 'github_repository', url: 'https://github.com/o/r', mount_path: '/workspace/r', authorization_token: 'ghs_tok' }];

@@ -166,7 +166,7 @@ function planSync({ settings, definitions, personaTexts, presetSkills, environme
   const skillPlan = Object.entries(presetSkills).map(([name, { digest }]) => {
     const found = (skills || []).filter((s) => s.display_name === name);
     if (found.length > 1) {
-      throw new Error(`skill ${name}: ${found.length} custom skills have this display name (${found.map((s) => s.id).join(', ')}); delete or rename all but one, then run again`);
+      throw new Error(`skill ${name}: ${found.length} custom skills have this display name (${found.map((s) => s.id).join(', ')}); delete or rename all but one, or run the sync with the dedupe input (workflow_dispatch, SYNC_DEDUPE=true) to remove the extra ones, then run again`);
     }
     if (!found.length) return { name, digest, action: 'create' };
     const id = found[0].id;
@@ -187,6 +187,43 @@ function planSync({ settings, definitions, personaTexts, presetSkills, environme
   return { environments: envPlan, skills: skillPlan, agents: agentPlan };
 }
 
+// Duplicate custom skills of the preset: per display name in `names` with more than one custom
+// skill, keep exactly one and list the others for removal. Other display names are left alone.
+// Rule: references come from ALL agents (any name, archived too); a skill any agent references is
+// never removed. Exactly one referenced skill in a group is kept; more than one is an error (the
+// agents must be repointed first, nothing is planned); none referenced: keep the newest by
+// updated_at, then created_at (ISO strings; the first listed on a tie).
+// Pure: returns [{ name, keep, remove: [ids] }]; throws before anything is written.
+function planDedupe({ skills, agents, names }) {
+  const usedBy = new Map(); // skill id -> names of the agents that reference it
+  for (const a of agents || []) {
+    for (const s of a.skills || []) {
+      if (s && s.skill_id) usedBy.set(s.skill_id, [...(usedBy.get(s.skill_id) || []), a.name || a.id]);
+    }
+  }
+  const newer = (a, b) => {
+    for (const f of ['updated_at', 'created_at']) {
+      const x = String(a[f] || '');
+      const y = String(b[f] || '');
+      if (x !== y) return x > y;
+    }
+    return false;
+  };
+  const out = [];
+  for (const name of names) {
+    const group = (skills || []).filter((s) => s.display_name === name);
+    if (group.length < 2) continue;
+    const used = group.filter((s) => usedBy.has(s.id));
+    if (used.length > 1) {
+      const who = used.map((s) => `${s.id} (used by ${usedBy.get(s.id).join(', ')})`).join('; ');
+      throw new Error(`skill ${name}: ${used.length} duplicates are referenced by agents: ${who}; repoint them first, then run again`);
+    }
+    const keep = used.length ? used[0] : group.reduce((best, s) => (newer(s, best) ? s : best));
+    out.push({ name, keep: keep.id, remove: group.filter((s) => s.id !== keep.id).map((s) => s.id) });
+  }
+  return out;
+}
+
 // files: [[path, content]] in any order
 function skillDigest(files) {
   const h = crypto.createHash('sha256');
@@ -198,5 +235,5 @@ function skillDigest(files) {
 
 module.exports = {
   parseDefinition, desiredAgent, agentChanged, desiredEnvironments, covers, firstDifference, skillDigest,
-  formatSkillsMeta, parseSkillsMeta, planSync, AGENT_PREFIX, DIGEST_LENGTH,
+  formatSkillsMeta, parseSkillsMeta, planSync, planDedupe, AGENT_PREFIX, DIGEST_LENGTH,
 };

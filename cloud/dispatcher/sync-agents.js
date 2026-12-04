@@ -58,6 +58,47 @@ function logPlan(plan, readOnly, log) {
   }
 }
 
+// Dedupe (SYNC_DEDUPE=true, manual runs only): per preset skill name keep one custom skill and
+// remove the others. A read-only run lists the versions and logs the plan. A live run removes each
+// skill's versions, then the skill, and logs `deleted <id>` once that succeeded; it stops on the
+// first error and says which skill may be half-deleted. A skill without versions is not touched
+// and flagged (the sync's duplicate check then still stops). Returns the ids removed or planned.
+async function dedupeSkills({ client, groups, readOnly, log }) {
+  const gone = [];
+  // Before any write: a kept skill without versions would leave the name with nothing usable.
+  const kept = new Map();
+  for (const g of groups) {
+    const n = (await client.listSkillVersions(g.keep)).length;
+    if (!n) throw new Error(`skill ${g.name}: the kept skill has no versions (${g.keep}; duplicates ${g.remove.join(', ')}); nothing deleted, fix it by hand`);
+    kept.set(g.keep, n);
+  }
+  for (const g of groups) {
+    log(readOnly ? `would keep ${g.keep} for ${g.name} (${kept.get(g.keep)} versions)` : `kept ${g.keep} for ${g.name}`);
+    for (const id of g.remove) {
+      const versions = await client.listSkillVersions(id);
+      if (!versions.length) {
+        log(`::warning::skill ${id} has no versions; not deleted, remove it by hand`);
+        continue;
+      }
+      if (readOnly) {
+        log(`would delete ${id} (${versions.length} versions)`);
+        gone.push(id);
+        continue;
+      }
+      try {
+        for (const v of versions) await client.deleteSkillVersion(id, v.id);
+        await client.deleteSkill(id);
+      } catch (err) {
+        log(`::error::skill ${id} may be half-deleted (some versions or the skill itself are gone)`);
+        throw err;
+      }
+      log(`deleted ${id}`);
+      gone.push(id);
+    }
+  }
+  return gone;
+}
+
 // Environments, then skills (collecting their ids), then agents; each write is logged after it succeeded.
 async function applyPlan({ client, plan, presetSkills, settings, personaTexts, log }) {
   for (const e of plan.environments) {
@@ -114,11 +155,17 @@ async function main({ client, io = realIo, env = process.env, settings, log = co
   for (const name of new Set(defs.flatMap((x) => x.skills))) presetSkills[name] = readPresetSkill(name, io);
 
   // read everything first; nothing is written before the plan is made
-  const [environments, skills, agents] = await Promise.all([client.listEnvironments(), client.listSkills(), client.listAgents()]);
+  let [environments, skills, agents] = await Promise.all([client.listEnvironments(), client.listSkills(), client.listAgents({ includeArchived: env.SYNC_DEDUPE === 'true' })]);
   for (const s of skills) log(`custom skill: ${s.display_name} (${s.id})`);
+  const readOnly = env.SYNC_READ_ONLY === 'true';
+  if (env.SYNC_DEDUPE === 'true') {
+    const groups = sync.planDedupe({ skills, agents, names: Object.keys(presetSkills) });
+    const gone = new Set(await dedupeSkills({ client, groups, readOnly, log }));
+    if (readOnly && gone.size) log('read-only: the plan below assumes the deletions above happened');
+    skills = skills.filter((s) => !gone.has(s.id));
+  }
   const plan = sync.planSync({ settings, definitions: defs, personaTexts, presetSkills, environments, skills, agents });
 
-  const readOnly = env.SYNC_READ_ONLY === 'true';
   logPlan(plan, readOnly, log);
   if (readOnly) {
     log('read-only: nothing written');
