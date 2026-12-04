@@ -25,6 +25,8 @@ Work from the actual diff on the pull request's head commit, not from its descri
 3. **Merge class against the diff**: from the changed paths and size, is the label too low? Use the "Merging" table. Raise a class you find too low with `raiseMerge` and `raiseReason`. A security concern means `raiseMerge: merge:human`.
 4. **Correctness and quality**: bugs, missed cases, weak tests.
 
+Run `bash bin/agents check --base origin/<base branch>` in the mounted branch (`git fetch origin <base branch>` first if the ref is missing) and treat each co-change `warning:` as a finding under the Definition of Done item for docs and mapping lists, unless the diff shows the change needs no update. If you can't run it, say so in `comment`.
+
 Give `items`: one entry per acceptance criterion and per Definition of Done item (at most 50), each `{ "item", "pass", "note" }`. The note gives the evidence or the problem, with file and line. The dispatcher posts them as a table on the issue, where the implement agent reads them.
 
 ## Verdict

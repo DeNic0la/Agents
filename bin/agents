@@ -1167,8 +1167,14 @@ catalog() {
 
 # Files changed in the preset repo since the last commit: staged, unstaged and untracked.
 # Empty before the first commit, when everything is new anyway.
+# With a ref ("check --base <ref>"), also the files committed since its merge base with HEAD.
 changed_files() {
+  local base="${1-}" mb
   git -C "$AGENTS_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1 || return 0
+  if [ -n "$base" ]; then
+    mb="$(git -C "$AGENTS_DIR" merge-base "$base" HEAD)" || return 1
+    git -C "$AGENTS_DIR" diff -z --name-only "$mb...HEAD" | tr '\0' '\n'
+  fi
   { git -C "$AGENTS_DIR" diff -z --name-only HEAD; git -C "$AGENTS_DIR" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
 }
 
@@ -1225,6 +1231,20 @@ skill_facts() {
 # Validates the preset: the skill rules (concepts/portable-skills), the README catalog,
 # file hygiene, and (as warnings) the change rules from the repo's AGENTS.md.
 cmd_check() {
+  local base=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --base) [ $# -ge 2 ] && [ -n "$2" ] || die "check: --base needs a ref"; base="$2"; shift 2 ;;
+      --base=?*) base="${1#--base=}"; shift ;;
+      *) die "check: unknown option $1 (usage: agents check [--base <ref>])" ;;
+    esac
+  done
+  if [ -n "$base" ]; then
+    git -C "$AGENTS_DIR" rev-parse -q --verify "$base^{commit}" >/dev/null 2>&1 \
+      || die "check: --base $base is an unknown ref (in CI, fetch the base branch first)"
+    git -C "$AGENTS_DIR" merge-base "$base" HEAD >/dev/null 2>&1 \
+      || die "check: --base $base has no merge base with HEAD (too little history fetched?)"
+  fi
   local errors=0 warnings=0 dir n name desc compat key f by kind want
   local -a listed=() changed=()
   local -A fact=()
@@ -1437,7 +1457,7 @@ cmd_check() {
   done < <(LC_ALL=C grep -rlaP '\x00' "$SRC" "$AGENTS_DIR/tools")
 
   # Change rules from this repo's AGENTS.md. Only a person can judge them, so they warn.
-  while IFS= read -r f; do [ -n "$f" ] && changed+=("$f"); done < <(changed_files)
+  while IFS= read -r f; do [ -n "$f" ] && changed+=("$f"); done < <(changed_files "$base")
   if [ ${#changed[@]} -gt 0 ]; then
     if in_list lib/common.sh "${changed[@]}" && ! in_list install.ps1 "${changed[@]}"; then
       warn "lib/common.sh changed but install.ps1 didn't - keep global_mappings and Get-Mappings in sync"
@@ -1653,7 +1673,7 @@ case "$cmd" in
   sync)    cmd_sync ;;
   update)  cmd_update "$@" ;;
   install) global_install ;;
-  check)   cmd_check ;;
+  check)   cmd_check "$@" ;;
   audit)   cmd_audit "$@" ;;
   -h|--help|help|"") usage ;;
   *) usage >&2; exit 1 ;;
