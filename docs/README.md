@@ -16,9 +16,9 @@ Agents changing this repo read `vision.md` and `model.md` before changing how it
 
 | Term | Meaning |
 |---|---|
-| Preset | Everything under `preset/`: skills, subagents (personas), commands, references, concepts, hooks. Tool-neutral. |
+| Preset | Everything under `preset/`: skills, subagents (personas), commands, references, concepts. Tool-neutral. |
 | Item | One preset entry a repository can select, such as `skills/tdd` or `agents/developer.md`. |
-| Kind | Skills, personas, commands, references, concepts, hooks. The README calls these the six "layers" of the preset; they are not tailoring levels. |
+| Kind | Skills, personas, commands, references, concepts. The README calls these the five "layers" of the preset; they are not tailoring levels. |
 | Core | The tracked, versioned part of an item, in this repo: what is always true, plus the recipe for tailoring it. |
 | Recipe | `GENERATE.md` next to a core item: what to inspect in a repository and what to write for it. |
 | Instance | What a specific project or checkout adds to a core item. Regenerable from the core and its recipe. |

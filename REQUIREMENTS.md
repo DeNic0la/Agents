@@ -12,7 +12,7 @@ This repository holds a personal setup for AI coding agents that can be cloned o
 | T4 | Skills use the shared `SKILL.md` format. Globally they're linked to `~/.claude/skills` (Claude) and `~/.agents/skills` (Codex and Copilot); where an adapter or override applies, that tool gets a built copy instead (see S2–S4). In projects, skills exist as repo versions or, for global skills, as plain copies (see S8–S9, S12). |
 | T5 | Subagents are written once as Markdown with `name` and `description` frontmatter, plus a default model tier in `model` (Claude's aliases `haiku`, `sonnet`, `opus`; Copilot falls back to the session's model when it can't use the name). They're installed for Claude (`agents/<n>.md`) and Copilot (`agents/<n>.agent.md`, `.github/agents/` in projects). For Codex, a TOML file (`agents/<n>.toml`, without `model`) is generated from them; generated files are marked and never edited by hand. |
 | T6 | Commands are installed for Claude Code only. Codex deprecated custom prompts and Copilot prompt files are VS Code-specific, so anything that should work in all three tools is written as a skill. |
-| T7 | Concepts, references and hooks go in the shared `.agents/` folder: `~/.agents/` globally, `<project>/.agents/` in projects. |
+| T7 | Concepts and references go in the shared `.agents/` folder: `~/.agents/` globally, `<project>/.agents/` in projects. |
 | T8 | Tool-specific files live in `tools/<tool>/` and are mirrored as-is into that tool's home folder. |
 | T9 | Machine-specific instructions live outside the repo in `~/.agents/local/AGENTS.md`, created by the user only where needed. The global `AGENTS.md` points to it (an `@` import for Claude Code, a plain instruction for Codex and Copilot), and the installers never change anything in `~/.agents/local/` (they only read `environment`, see T10; the `agents` command keeps its list of checkouts and the project levels there, see PU1 and R19). |
 | T10 | Tool-specific files can differ per environment. `tools/environments/<env>/<tool>/` mirrors `tools/<tool>/`, and on a machine whose `~/.agents/local/environment` holds a plain name (letters, digits, `.`, `_`, `-`, not starting with a dot), an entry there replaces the default entry at the same path. An environment can only replace entries that exist by default, so no link goes stale when a machine changes or drops its environment. Without the file, or with an invalid name, the defaults are installed; an invalid name or a missing environment folder prints a warning. |
@@ -41,7 +41,7 @@ This repository holds a personal setup for AI coding agents that can be cloned o
 
 | ID | Requirement |
 |----|-------------|
-| C1 | The repo holds six kinds of items: **skills**, **hooks**, **agents**, **concepts**, **commands** and **references**. |
+| C1 | The repo holds five kinds of items: **skills**, **agents**, **concepts**, **commands** and **references**. Hooks are not a kind: they are tool-specific and live in `tools/<tool>/hooks/` (T11, [decision 0009](docs/decisions/0009-hooks-are-tool-specific.md)). |
 | C2 | Each kind has its own folder under `preset/`, next to the global `AGENTS.md`. |
 | C3 | Adding an item means adding a file or folder to the matching folder. No installer or config changes are needed. |
 | C4 | Concepts and references are not loaded into every session. Agents are told where they are and read them when relevant. |
@@ -116,7 +116,7 @@ This repository holds a personal setup for AI coding agents that can be cloned o
 | R5 | Copied concepts and references are listed in a managed block in the project's `AGENTS.md`, one line each with the description of the entry point. The block tells agents to follow the concepts. `CLAUDE.md` gets a managed `@AGENTS.md` import, unless it already imports `AGENTS.md`. Content outside the managed blocks is never changed. |
 | R6 | Removing an item deletes all its copies and updates the manifest and the managed blocks. Removing everything leaves the project as it was before. |
 | R7 | A project file that already exists and isn't managed by the tool is never overwritten. The item is skipped with a warning. |
-| R8 | Hooks are copied but not registered automatically, because hook configuration differs per tool. The user is shown where to register them. |
+| R8 | The preset has no hooks kind: hook configuration differs per tool, so hooks live in `tools/<tool>/hooks/` and the tool's settings register them. An existing `~/.agents/hooks` folder, once empty, is removed by the installers. |
 | R9 | `agents list` shows all available items and marks the ones the current project uses. |
 | R10 | `preset/defaults.txt` lists items added automatically the first time a project is set up: pre-selected in the picker, and included by a first `agents add`/`setup <item>`. Removed defaults aren't added back, and changing the list doesn't touch existing projects. |
 | R11 | Project-specific files (Definition of Done, testing patterns, observability checklist) are generated in each project, not stored in this repo. The repo keeps only a **recipe** for each, as a reference: what to inspect, which sections to write, how to handle things that don't apply, and user approval. Example content isn't kept. |

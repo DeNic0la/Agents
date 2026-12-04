@@ -8,7 +8,7 @@ shopt -s nullglob
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 AGENTS_DIR="$(cd "$(dirname "$SELF")/.." && pwd)"
 SRC="$AGENTS_DIR/preset"
-KINDS="concepts references skills agents commands hooks"
+KINDS="concepts references skills agents commands"
 START_MARK="<!-- agents-preset:start -->"
 END_MARK="<!-- agents-preset:end -->"
 # shellcheck source=../lib/common.sh
@@ -145,7 +145,7 @@ resolve() {
 targets() {
   local item="$1" n
   case "$item" in
-    concepts/*|references/*|hooks/*)
+    concepts/*|references/*)
       printf 'copy\t.agents/%s\n' "$item" ;;
     skills/*)
       # Repo version: the recipe, plus a Claude Code mirror of the generated
@@ -889,7 +889,7 @@ update_instructions() {
 
 # Makes the project match the given list of items.
 apply() {
-  local -a old=() keep=() hooks=() pending=() missing=() old_composed=() sorted=()
+  local -a old=() keep=() pending=() missing=() old_composed=() sorted=()
   local item mode path conflict n
   while IFS= read -r item; do old+=("$item"); done < <(selected)
   if [ -f "$COMPOSED_FILE" ]; then
@@ -945,7 +945,6 @@ apply() {
     keep+=("$item")
     [ -z "$DRY_RUN" ] || continue
     case "$item" in
-      hooks/*) hooks+=("$item") ;;
       skills/*|agents/*)
         if [ -n "${SPECIFICS[$item]-}" ]; then
           [ -n "${COMPOSED[$item]-}" ] || missing+=("$item")
@@ -1012,11 +1011,6 @@ apply() {
     echo "Your agent writes the levels from each recipe the first time they're needed, or ask it now: \"write the levels of our tailored skills and subagents\"."
   fi
 
-  if [ ${#hooks[@]} -gt 0 ]; then
-    echo
-    echo "Hooks are copied to .agents/hooks but not registered. Register them per tool:"
-    echo "  Claude Code: .claude/settings.json   Codex: .codex/hooks.json   Copilot: .github/hooks/*.json"
-  fi
   # The project is set up either way; a list that can't be written only costs the next update.
   remember_project || echo "warning: couldn't update the checkout list in $CHECKOUTS" >&2
 }
@@ -1072,7 +1066,7 @@ remember_project() {
 # The preset's items at a commit, as kind/name (one git call, not one per item).
 tree_items() {
   git -C "$AGENTS_DIR" ls-tree -r --name-only "$1" -- preset 2>/dev/null \
-    | sed -n 's#^preset/\(\(concepts\|references\|skills\|agents\|commands\|hooks\)/[^/]*\).*#\1#p' \
+    | sed -n 's#^preset/\(\(concepts\|references\|skills\|agents\|commands\)/[^/]*\).*#\1#p' \
     | grep -v -e '/INDEX\.md$' -e '^agents/recipes$' | LC_ALL=C sort -u
 }
 
