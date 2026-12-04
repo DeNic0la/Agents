@@ -124,6 +124,7 @@
     "product-brainstorming": "name-only",
     "prototype": "name-only",
     "qa": "name-only",
+    "read-jira-feed": "name-only",
     "read-jira-xml": "name-only",
     "research": "name-only",
     "resolving-merge-conflicts": "name-only",

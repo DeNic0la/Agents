@@ -24,6 +24,7 @@ jobs:
       - run: bash bin/agents check
       - run: bash tests/smoke.sh
       - run: node --test "tests/*.test.js"
+      - run: python3 -m unittest discover -s tests -p "test_*.py"
 
   windows:
     runs-on: windows-latest
