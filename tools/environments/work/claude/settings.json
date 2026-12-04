@@ -186,6 +186,20 @@
             "type": "command",
             "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/usage-guard.js\"",
             "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "pwsh",
+            "args": [
+              "-NoProfile",
+              "-NonInteractive",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-Command",
+              "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Compact; exit $LASTEXITCODE"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       },
