@@ -4,7 +4,7 @@
 # A manual run can be read-only (the read_only input): it still needs the key to read the platform,
 # and logs what the sync would create, upload a new version to, or update, without writing.
 # A manual run with the dedupe input first removes duplicate custom skills (same display name),
-# keeping the one the agents reference, else the newest. To clean up: run with dedupe and read_only,
+# of the preset skills, keeping the one any agent references, else the newest by updated_at. Two referenced duplicates stop the run: repoint the agents first. To clean up: run with dedupe and read_only,
 # check the plan, then with dedupe alone. A push to main never dedupes.
 name: sync-agents
 
@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       dedupe:
-        description: Before the sync, delete duplicate custom skills (same display name), keeping the one the agents reference, else the newest
+        description: Before the sync, delete duplicate custom skills (same display name), keeping the one any agent references, else the newest (preset skills only)
         type: boolean
         default: false
 
