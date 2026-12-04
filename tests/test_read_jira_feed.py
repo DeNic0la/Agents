@@ -204,5 +204,66 @@ class CliTests(unittest.TestCase):
             self.assertIn("A comment", out.getvalue())
 
 
+class ReviewFindingTests(unittest.TestCase):
+    def test_a_key_that_is_not_a_jira_key_is_skipped(self):
+        bad = feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z",
+                   [issue("../../evil"), issue("AB-1")])
+        merged = feed_mod.merge_feeds([("a.json", bad)])
+        self.assertEqual([i["Key"] for i in merged["Issues"]], ["AB-1"])
+        self.assertIn("not a Jira key", " ".join(merged["Notes"]))
+
+    def test_entries_without_an_id_stay_apart(self):
+        data = feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z", "2026-03-01T10:00:00Z", [
+            issue("AB-1", comments=[{"Author": "x", "Created": "2026-03-01T09:10:00Z", "Body": "one"},
+                                    {"Author": "x", "Created": "2026-03-01T09:20:00Z", "Body": "two"}])])
+        self.assertEqual(len(feed_mod.merge_feeds([("a.json", data)])["Issues"][0]["Comments"]), 2)
+
+    def test_files_order_by_time_not_by_text(self):
+        # 10:30+01:00 is 09:30Z, earlier than 10:00Z, although its text sorts later
+        early = feed("2026-03-01T10:30:00+01:00", "2026-03-01T08:00:00Z", "2026-03-01T09:30:00Z", [issue("AB-1", status="Old")])
+        late = feed("2026-03-01T10:00:00Z", "2026-03-01T09:25:00Z", "2026-03-01T10:00:00Z", [issue("AB-1", status="New")])
+        merged = feed_mod.merge_feeds([("a.json", early), ("b.json", late)])
+        self.assertEqual(merged["Issues"][0]["Status"], "New")
+
+    def test_state_never_moves_back(self):
+        data = feed_mod.merge_feeds([("a.json", feed("2026-03-01T10:00:00Z", "2026-03-01T09:00:00Z",
+                                                       "2026-03-01T10:00:00Z", [issue("AB-1")]))])
+        state = {"AB-1": "2026-03-05T00:00:00Z", "*": "2026-03-05T00:00:00Z"}
+        report = feed_mod.build_watch(data, {"AB-1": feed_mod.parse_day("01.02.2026")}, state, OWNER)
+        self.assertEqual(report.state, state)
+
+    def test_the_owners_own_comment_does_not_name_them(self):
+        mine = issue("AB-1", comments=[comment("c1", "2026-03-01T09:10:00Z", author="Pat Owner (powner)", body="Pat Owner here")])
+        self.assertEqual(feed_mod.involves_owner(mine, OWNER), [])
+
+    def test_table_cells_escape_pipes_and_brackets(self):
+        self.assertEqual(feed_mod.cell("a | [b](c)"), r"a \| \[b\](c)")
+
+    def test_cli_refuses_bad_config_and_advance_after_a_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            good = root / "f-1.json"
+            good.write_text(json.dumps(feed("2026-03-03T10:00:00Z", "2026-03-01T00:00:00Z", "2026-03-03T10:00:00Z",
+                                            [issue("AB-1")])), encoding="utf-8")
+            (root / "f-2.json").write_text("not json", encoding="utf-8")
+            bad_config = root / "bad.json"
+            bad_config.write_text(json.dumps({"owner": "Pat Owner"}), encoding="utf-8")
+            watch = root / "watch.txt"
+            watch.write_text("AB-1 01.03.2026\n", encoding="utf-8")
+            state = root / "state.json"
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(feed_mod.main(["--config", str(bad_config), "merge", str(good), "-o", str(root / "m.json")]), 2)
+                code = feed_mod.main(["--config", str(root / "none.json"), "watch", str(root), "--watch", str(watch),
+                                      "--state", str(state), "--advance"])
+            self.assertEqual(code, 2)  # a named config that doesn't exist
+            config = root / "c.json"
+            config.write_text(json.dumps({"owner": ["Pat Owner"]}), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = feed_mod.main(["--config", str(config), "watch", str(root), "--watch", str(watch),
+                                      "--state", str(state), "--advance"])
+            self.assertEqual(code, 1)
+            self.assertFalse(state.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

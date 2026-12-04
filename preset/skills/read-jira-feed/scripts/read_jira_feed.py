@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import glob
+import hashlib
 import json
 import os
 import re
@@ -56,14 +57,14 @@ def parse_time(value: str | None) -> dt.datetime | None:
 
 
 def parse_day(value: str) -> dt.datetime:
-    """dd.mm.yyyy, yyyy-mm-dd or an ISO timestamp; a bare day means its start (UTC)."""
+    """dd.mm.yyyy, yyyy-mm-dd or an ISO timestamp, as UTC. A bare day means its start in the machine's local time zone."""
     text = value.strip()
     match = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", text)
     if match:
         day, month, year = (int(g) for g in match.groups())
-        return dt.datetime(year, month, day, tzinfo=dt.timezone.utc)
+        return dt.datetime(year, month, day).astimezone().astimezone(dt.timezone.utc)
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
-        return dt.datetime.fromisoformat(text).replace(tzinfo=dt.timezone.utc)
+        return dt.datetime.fromisoformat(text).astimezone().astimezone(dt.timezone.utc)
     moment = parse_time(text)
     if moment is None:
         raise ValueError(f"not a date: {value!r} (use dd.mm.yyyy or yyyy-mm-dd)")
@@ -99,6 +100,14 @@ def check_feed(data: object, name: str) -> dict:
     return data
 
 
+def entry_id(entry: dict) -> str:
+    """The entry's Id, or a digest of its content when the feed gave none, so two entries never collapse into one."""
+    if entry.get("Id") not in (None, ""):
+        return str(entry["Id"])
+    content = json.dumps([entry.get("Created"), entry.get("Author"), entry.get("Body"), entry.get("Items")], sort_keys=True)
+    return "content:" + hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
+
+
 def _without_noise(change: dict, noise: frozenset[str]) -> dict | None:
     items = [item for item in change.get("Items") or [] if item.get("Field") not in noise]
     if not items:
@@ -115,7 +124,7 @@ def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = D
     an earlier one. A merged feed can be merged again with newer files.
     """
     noise = frozenset(noise_fields)
-    ordered = sorted(feeds, key=lambda nf: (nf[1].get("GeneratedAt") or "", nf[0]))
+    ordered = sorted(feeds, key=lambda nf: (parse_time(nf[1].get("GeneratedAt")) or EPOCH, nf[0]))
     issues: dict[str, dict] = {}
     comments: dict[str, dict[str, dict]] = {}
     changes: dict[str, dict[str, dict]] = {}
@@ -139,18 +148,19 @@ def merge_feeds(feeds: list[tuple[str, dict]], noise_fields: tuple[str, ...] = D
             partial.append((name, start))
         for issue in feed["Issues"]:
             key = issue.get("Key")
-            if not key:
+            if not isinstance(key, str) or not re.fullmatch(KEY, key):
+                notes.append(f"{name}: skipped a ticket whose key is not a Jira key: {str(key)[:40]!r}")
                 continue
             state = {k: v for k, v in issue.items() if k not in ("Comments", "Changes")}
             issues[key] = state
             for comment in issue.get("Comments") or []:
-                comments.setdefault(key, {})[str(comment.get("Id"))] = comment
+                comments.setdefault(key, {})[entry_id(comment)] = comment
             for change in issue.get("Changes") or []:
                 kept = _without_noise(change, noise)
                 if kept is not None:
-                    changes.setdefault(key, {})[str(change.get("Id"))] = kept
+                    changes.setdefault(key, {})[entry_id(change)] = kept
                 else:
-                    changes.get(key, {}).pop(str(change.get("Id")), None)
+                    changes.get(key, {}).pop(entry_id(change), None)
 
     notes += [f"{n}: partial (some comments or history missing), not repeated by a later file" for n, _ in partial]
     # Stretches between windows are not gaps: a feed writes no file for a window without changes,
@@ -225,7 +235,7 @@ def activity_of(issue: dict) -> list[Activity]:
 
 def involves_owner(issue: dict, owner: Owner) -> list[str]:
     reasons = [role.lower() for role in ("Assignee", "Reporter", "Creator") if owner.is_owner(issue.get(role))]
-    if any(owner.named_in(c.get("Body")) for c in issue.get("Comments") or []):
+    if any(owner.named_in(c.get("Body")) and not owner.is_owner(c.get("Author")) for c in issue.get("Comments") or []):
         reasons.append("named in a comment")
     return reasons
 
@@ -243,6 +253,11 @@ def local_copy_name(issue: dict) -> str:
     if len(slug) > 60:
         slug = slug[:60].rsplit("-", 1)[0]
     return f"{issue['Key']}-{slug}.md" if slug else f"{issue['Key']}.md"
+
+
+def cell(text: str) -> str:
+    """Feed text for a Markdown table cell: pipes and brackets can't break the table or add links."""
+    return re.sub(r"([|\[\]])", r"\\\1", text)
 
 
 def _joined(value: object) -> str:
@@ -305,19 +320,19 @@ def build_digest(feed: dict, since: dt.datetime, owner: Owner) -> Digest:
         digest.files[name] = render_ticket(issue, feed, since)
         n_comments = sum(1 for e in recent if e.kind == "comment")
         n_changes = len(recent) - n_comments
-        rows.append(f"| [{issue['Key']}]({name}) | {short(issue.get('Summary'), 70)} | {_joined(issue.get('Status'))} | "
-                    f"{_joined(issue.get('Assignee'))} | {stamp(updated)} | {n_comments} / {n_changes} |")
+        rows.append(f"| [{issue['Key']}]({name}) | {cell(short(issue.get('Summary'), 70))} | {cell(_joined(issue.get('Status')))} | "
+                    f"{cell(_joined(issue.get('Assignee')))} | {stamp(updated)} | {n_comments} / {n_changes} |")
         reasons = involves_owner(issue, owner) if owner.markers else []
         by_others = [e for e in recent if not owner.is_owner(e.author)]
         if reasons and by_others:
             who = sorted({e.author for e in by_others})
-            attention.append(f"- [{issue['Key']}]({name}) {short(issue.get('Summary'), 70)}: {', '.join(reasons)}; "
+            attention.append(f"- [{issue['Key']}]({name}) {cell(short(issue.get('Summary'), 70))}: {', '.join(reasons)}; "
                              f"{len(by_others)} new by {', '.join(who)}")
     window = feed.get("Window") or {}
     head = [
         "# Jira feed digest",
         "",
-        f"Tickets with activity since {stamp(since)}. Feed state as of {feed.get('GeneratedAt') or '?'}; "
+        f"Tickets with activity since {stamp(since)}. Times are UTC. Feed state as of {feed.get('GeneratedAt') or '?'}; "
         f"comments and changes cover {window.get('Start')} to {window.get('End')} only. "
         "A ticket missing here was unchanged in the window, not closed.",
     ]
@@ -385,7 +400,7 @@ def build_watch(feed: dict, watched: dict[str, dt.datetime], state: dict[str, st
     end = window.get("End")
     issues = {i["Key"]: i for i in feed["Issues"]}
     out = ["# Jira feed watch report", "",
-           f"Feed state as of {feed.get('GeneratedAt') or '?'}; comments and changes cover {window.get('Start')} to {end} only."]
+           f"Times are UTC. Feed state as of {feed.get('GeneratedAt') or '?'}; comments and changes cover {window.get('Start')} to {end} only."]
     out += [f"- Note: {n}" for n in feed.get("Notes") or []]
 
     found, quiet = [], 0
@@ -403,7 +418,7 @@ def build_watch(feed: dict, watched: dict[str, dt.datetime], state: dict[str, st
         block = [f"### {key}: {issue.get('Summary') or ''} ({_joined(issue.get('Status'))}, {_joined(issue.get('Assignee'))}) after {stamp(cutoff)}"]
         block += [f"- {stamp(e.at)} · {e.author} · {e.kind}: {short(e.text, 300)}" for e in events]
         if not events:
-            block.append(f"- updated {stamp(updated)}, with no comment or change in the feed window")
+            block.append(f"- updated {stamp(updated)}, with no comment or change in the feed window (perhaps a dropped noise field)")
         found.append("\n".join(block))
     out += ["", f"## Watched tickets with new activity ({len(found)})", ""]
     out += ["\n\n".join(found)] if found else ["None."]
@@ -428,10 +443,11 @@ def build_watch(feed: dict, watched: dict[str, dt.datetime], state: dict[str, st
     out += ["", f"{quiet} watched ticket(s) without new activity in the feed window."]
 
     new_state = dict(state)
-    if end:
-        for key in watched:
-            new_state[key] = end
-        new_state["*"] = end
+    end_time = parse_time(end)
+    if end_time:
+        for key in [*watched, "*"]:
+            if end_time > (parse_time(new_state.get(key)) or EPOCH):
+                new_state[key] = end
     return WatchReport("\n".join(out) + "\n", new_state)
 
 
@@ -461,6 +477,22 @@ def load_feeds(paths: list[Path]) -> tuple[list[tuple[str, dict]], bool]:
             print(f"{path}: {err}", file=sys.stderr)
             failed = True
     return feeds, failed
+
+
+def string_list(config: dict, name: str) -> tuple[str, ...] | None:
+    value = config.get(name)
+    if value is None:
+        return None
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ValueError(f"{name} must be a list of strings")
+    return tuple(value)
+
+
+def write_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(text, encoding="utf-8")
+    os.replace(temp, path)
 
 
 def load_config(path: Path | None) -> dict:
@@ -497,11 +529,11 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     try:
         config = load_config(args.config)
+        owner = Owner(string_list(config, "owner") or ())
+        noise = string_list(config, "noise_fields") or DEFAULT_NOISE_FIELDS
     except (OSError, ValueError) as err:
         print(f"config: {err}", file=sys.stderr)
         return 2
-    owner = Owner(tuple(config.get("owner") or ()))
-    noise = tuple(config.get("noise_fields") or DEFAULT_NOISE_FIELDS)
 
     paths = expand(args.feeds)
     feeds, failed = load_feeds(paths)
@@ -522,18 +554,33 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "digest":
         result = build_digest(merged, parse_day(args.since), owner)
         args.out_dir.mkdir(parents=True, exist_ok=True)
+        root = args.out_dir.resolve()
         for name, text in result.files.items():
-            (args.out_dir / name).write_text(text, encoding="utf-8")
+            target = (args.out_dir / name).resolve()
+            if target.parent != root:  # keys are checked in merge; this guards the write itself
+                print(f"skipped {name!r}: outside the output folder", file=sys.stderr)
+                failed = True
+                continue
+            target.write_text(text, encoding="utf-8")
         (args.out_dir / "INDEX.md").write_text(result.index, encoding="utf-8")
         print(f"{args.out_dir / 'INDEX.md'}: {len(result.files)} ticket file(s)")
     else:
-        state = json.loads(args.state.read_text(encoding="utf-8")) if args.state.exists() else {}
+        try:
+            state = json.loads(args.state.read_text(encoding="utf-8")) if args.state.exists() else {}
+            if not isinstance(state, dict):
+                raise ValueError("not a JSON object")
+        except (OSError, ValueError) as err:
+            print(f"state {args.state}: {err}; fix or delete it", file=sys.stderr)
+            return 2
         watched = parse_watch(args.watch.read_text(encoding="utf-8-sig"))
         report = build_watch(merged, watched, state, owner, parse_day(args.since) if args.since else None)
         print(report.text, end="")
         if args.advance:
-            args.state.parent.mkdir(parents=True, exist_ok=True)
-            args.state.write_text(json.dumps(report.state, indent=1, sort_keys=True), encoding="utf-8")
+            if failed or merged["Status"] == "Partial":
+                print("state: not advanced, because a feed file was unreadable or partial; "
+                      "advance once a complete file covers the window", file=sys.stderr)
+                return 1
+            write_atomic(args.state, json.dumps(report.state, indent=1, sort_keys=True))
             print(f"state: marked up to {merged['Window']['End']} as processed in {args.state}")
     return 1 if failed else 0
 
