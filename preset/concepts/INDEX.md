@@ -16,7 +16,7 @@ Each concept is a folder with `CONCEPT.md` as its entry point. Open a concept on
 | [domain-driven-design](domain-driven-design/CONCEPT.md) | writing, reviewing or refactoring application code: layering, pure core, explicit call sites, domain naming, error handling, library first |
 | [external-tools](external-tools/CONCEPT.md) | a task matches a listed external tool (maigret, Pulse Diagnostics, ...), or you notice repeated work an established program would do better: set tools up after a yes, and recommend unlisted ones |
 | [security-scanning](security-scanning/CONCEPT.md) | running, scheduling or triaging a security scan (CVEs in dependencies, secrets, container images, IaC), or recommending a scanner |
-| [knowledge-stores](knowledge-stores/CONCEPT.md) | designing, reading from or writing to a personal profile, memory folder or knowledge base for agents: what is loaded, what is only searched, and which facts are kept at all |
+| [knowledge-stores](knowledge-stores/CONCEPT.md) | designing, reading from or writing to a personal profile, memory folder or knowledge base for agents (domain knowledge included): what is loaded, what is only searched, and which facts are kept at all |
 | [usage-budget](usage-budget/CONCEPT.md) | always, for work that spends plan usage: picking a model, tier or effort, dispatching agents or a workflow, long sessions, and when the user mentions usage, limits or cost |
 
 ## Adding a concept
