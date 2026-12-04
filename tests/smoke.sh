@@ -206,6 +206,37 @@ check "agents check reads a minified file and compares values" grep -qE "^error:
 rm -r "$TMP/repo/tools/environments/smoke-min"
 check "agents check warns above the listing ceiling" eval 'AGENTS_LISTING_CEILING=100 agents_in "$proj" check; grep -qE "^warning: the Codex and Copilot listing is [0-9]+ characters, over the ceiling of 100 .*longest: " "$TMP/out"'
 
+# Co-change rules on committed work: bin/agents changes in a commit on a branch, without README.md.
+cc="$TMP/cochange"
+cp -r "$TMP/repo" "$cc"
+git -C "$cc" init -q -b main
+git -C "$cc" add -A
+commit_in "$cc" base
+git -C "$cc" checkout -q -b topic
+echo "# touched" >> "$cc/bin/agents"
+commit_in "$cc" "change agents" -a
+check_cc() { (cd "$cc" && bash bin/agents check "$@") > "$TMP/out" 2>&1 || true; }
+check_cc
+check "agents check stays silent about a committed change without --base" no_line "^warning: bin/agents changed but README.md didn't"
+check_cc --base main
+check "agents check --base warns about a committed change without README.md" grep -q "^warning: bin/agents changed but README.md didn't" "$TMP/out"
+check_cc --base topic
+check "agents check --base warns about nothing on a branch with no changes" no_line "^warning: .* changed but"
+check_cc --base main
+echo "# more" >> "$cc/README.md"
+check_cc --base main
+check "agents check --base combines committed and uncommitted files" no_line "^warning: bin/agents changed but README.md didn't"
+check "agents check --base still sees the committed file's other missing doc" grep -q "^warning: bin/agents changed but REQUIREMENTS.md didn't" "$TMP/out"
+git -C "$cc" checkout -q README.md
+git -C "$cc" checkout -q -b renamed main
+git -C "$cc" mv install.ps1 install-renamed.ps1
+commit_in "$cc" "rename common" -a
+check_cc --base main
+check "agents check --base counts a renamed install.ps1" grep -q "^warning: install.ps1 changed but lib/common.sh didn't" "$TMP/out"
+git -C "$cc" checkout -q topic
+check_cc --base no-such-ref
+check "agents check --base names an unknown ref once" test "$(grep -c "unknown ref" "$TMP/out")" = 1
+
 # The old list of checkouts, a file called projects, becomes checkouts.
 checkouts="$HOME/.agents/local/checkouts"
 mkdir -p "$HOME/.agents/local"

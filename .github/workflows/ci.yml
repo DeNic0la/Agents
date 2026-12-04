@@ -18,10 +18,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history, so the merge base with the pull request's base branch exists.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: bash bin/agents check
+      # The co-change rules against the pull request's own commits. Findings are warnings,
+      # shown as annotations; they never fail the job.
+      - name: co-change rules against the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # fetch-depth 0 above already fetched origin/$BASE_REF; check fails on an unknown ref.
+          # Warnings don't change the exit code; a real error or an unknown ref does.
+          out="$(bash bin/agents check --base "origin/$BASE_REF")" || { printf '%s\n' "$out"; exit 1; }
+          printf '%s\n' "$out" | sed -n -e 's/^warning: \(.* changed but .*\)$/::warning title=co-change::\1/p' -e 's/^warning: \(.*\)$/::warning title=agents check::\1/p'
       - run: bash tests/smoke.sh
       - run: node --test "tests/*.test.js"
       - run: python3 -m unittest discover -s tests -p "test_*.py"
