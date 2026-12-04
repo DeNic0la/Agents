@@ -218,6 +218,20 @@ check_cc
 check "agents check stays silent about a committed change without --base" no_line "^warning: bin/agents changed but README.md didn't"
 check_cc --base main
 check "agents check --base warns about a committed change without README.md" grep -q "^warning: bin/agents changed but README.md didn't" "$TMP/out"
+check_cc --base topic
+check "agents check --base warns about nothing on a branch with no changes" no_line "^warning: .* changed but"
+check_cc --base main
+echo "# more" >> "$cc/README.md"
+check_cc --base main
+check "agents check --base combines committed and uncommitted files" no_line "^warning: bin/agents changed but README.md didn't"
+check "agents check --base still sees the committed file's other missing doc" grep -q "^warning: bin/agents changed but REQUIREMENTS.md didn't" "$TMP/out"
+git -C "$cc" checkout -q README.md
+git -C "$cc" checkout -q -b renamed main
+git -C "$cc" mv install.ps1 install-renamed.ps1
+commit_in "$cc" "rename common" -a
+check_cc --base main
+check "agents check --base counts a renamed install.ps1" grep -q "^warning: install.ps1 changed but lib/common.sh didn't" "$TMP/out"
+git -C "$cc" checkout -q topic
 check_cc --base no-such-ref
 check "agents check --base names an unknown ref once" test "$(grep -c "unknown ref" "$TMP/out")" = 1
 

@@ -1173,9 +1173,9 @@ changed_files() {
   git -C "$AGENTS_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1 || return 0
   if [ -n "$base" ]; then
     mb="$(git -C "$AGENTS_DIR" merge-base "$base" HEAD)" || return 1
-    git -C "$AGENTS_DIR" diff -z --name-only "$mb...HEAD" | tr '\0' '\n'
+    git -C "$AGENTS_DIR" diff -z --no-renames --name-only "$mb...HEAD" | tr '\0' '\n'
   fi
-  { git -C "$AGENTS_DIR" diff -z --name-only HEAD; git -C "$AGENTS_DIR" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
+  { git -C "$AGENTS_DIR" diff -z --no-renames --name-only HEAD; git -C "$AGENTS_DIR" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
 }
 
 # True if the file contains a NUL byte.

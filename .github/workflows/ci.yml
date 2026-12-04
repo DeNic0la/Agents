@@ -32,10 +32,10 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch --no-tags origin "$BASE_REF:refs/remotes/origin/$BASE_REF"
+          # fetch-depth 0 above already fetched origin/$BASE_REF; check fails on an unknown ref.
           # Warnings don't change the exit code; a real error or an unknown ref does.
           out="$(bash bin/agents check --base "origin/$BASE_REF")" || { printf '%s\n' "$out"; exit 1; }
-          printf '%s\n' "$out" | sed -n 's/^warning: /::warning title=co-change::/p'
+          printf '%s\n' "$out" | sed -n -e 's/^warning: \(.* changed but .*\)$/::warning title=co-change::\1/p' -e 's/^warning: \(.*\)$/::warning title=agents check::\1/p'
       - run: bash tests/smoke.sh
       - run: node --test "tests/*.test.js"
       - run: python3 -m unittest discover -s tests -p "test_*.py"
