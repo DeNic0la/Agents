@@ -22,7 +22,7 @@ Generate `.agents/skills/brainstorming/`: a version of the request-to-design ski
    - **Red flags** table.
 3. **Put details in supporting files** under `references/`, each with a "read when" line in `SKILL.md`. Write only the ones that help, adapted to this repo:
    - the approaches for a substantial question: reframe the outcome, four to six candidates that differ in mechanism (one bold, with the constraint it needs changed), develop before judging, a shortlist of two or three with the strongest objection, the critical assumption and the cheapest decisive experiment, and a recommendation with its reversal condition; examples from this repo's domain
-   - the written design: what it covers, this repo's design-doc location, the builder check
+   - the written design: what it covers (its Approaches part, short or full, records the shortlist, the pick, why, and the reversal condition when there is one), this repo's design-doc location, the builder check
    - the builder-check brief for a fresh subagent
    - the visual companion: temp-file HTML mockups, styled after this project's UI when it has one
 4. **Keep it small.** `SKILL.md` stays under about 250 lines, with no placeholders.
