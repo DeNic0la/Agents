@@ -16,3 +16,5 @@ Read the numbers right:
 - Costs are API-equivalent dollars, derived from Claude Code's own per-session cost records. On a subscription they show relative cost, not plan percent or a bill.
 - Plan limits also count other devices and claude.ai, which this machine's transcripts don't show. `/usage` has the same blind spot.
 - Claude Code deletes transcripts older than `cleanupPeriodDays` (30 by default), so that's how far back the history goes.
+- The report ends with `SKILLS INVOKED` (counts split into Skill tool calls and slash-command starts) and `UNUSED SKILLS` (installed in `~/.claude/skills` or `~/.agents/skills`, not started in the period; a `read only` line names those whose `SKILL.md` was read but never started, since routers are read as catalogs). A skill unused over a long period is a candidate to prune, merge or demote to user-invoked. The data covers only this machine's Claude Code transcripts, so check other tools before removing anything.
+- `--private` hides project names and session titles but not skill or command names. Slash commands that are not skills (`/clear`, `/model`) appear on a separate `COMMANDS` line.

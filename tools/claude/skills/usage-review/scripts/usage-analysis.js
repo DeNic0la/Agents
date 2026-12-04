@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Where did Claude Code usage go? Reads this machine's session transcripts and prints a report.
-// Usage: node usage-analysis.js [--days N] [--dir <projects dir>] [--json <file>] [--private]
+// Usage: node usage-analysis.js [--days N] [--dir <projects dir>] [--json <file>] [--skills <dir>]... [--private]
+// --skills <dir> (repeatable) replaces the default skill folders (~/.claude/skills, ~/.agents/skills).
 // --private replaces project names and session titles with numbers (for sharing the report).
 // Costs are API-equivalent USD. Per-model prices come from Claude Code's own per-session
 // "cost-state" records, using the standard token weights below. Nothing leaves the machine.
@@ -13,6 +14,7 @@ const configDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.cla
 const root = arg('--dir', path.join(configDir, 'projects'));
 const days = Number(arg('--days', 0));
 const outJson = arg('--json', null);
+const skillDirs = argv.flatMap((a, i) => (a === '--skills' && argv[i + 1] ? [argv[i + 1]] : []));
 const priv = argv.includes('--private');
 const since = days > 0 ? new Date(Date.now() - days * 86400e3).toISOString() : '';
 if (!fs.existsSync(root)) { console.error(`No transcripts at ${root}`); process.exit(1); }
@@ -39,6 +41,9 @@ const files = [];
   }
 })(root);
 
+const slashes = new Map();
+const CMD = /^\s*(?:<command-message>[\s\S]*?<\/command-message>\s*)?<command-name>\s*\/?([^<\s]+)\s*<\/command-name>/;
+const textOf = c => (typeof c === 'string' ? c : Array.isArray(c) ? c.map(x => (x && x.type === 'text' && x.text) || '').join(' ') : '');
 const calls = new Map(), sessions = {}, toolUses = new Map();
 const session = key => sessions[key] || (sessions[key] = { key, project: '', title: '', costState: null });
 
@@ -58,11 +63,18 @@ for (const f of files) {
   const sKey = project + '/' + sessionId;
   const S = session(sKey); S.project = project;
   let text; try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
-  for (const line of text.split('\n')) {
+  for (const [lineNo, line] of text.split('\n').entries()) {
     if (!line) continue;
     let o; try { o = JSON.parse(line); } catch { continue; }
     if (actor === 'main' && o.type === 'cost-state') { S.costState = o; continue; }
     if (actor === 'main' && o.type === 'ai-title') { S.title = o.title || o.aiTitle || o.text || S.title; continue; }
+    if (o.type === 'user' && o.message) {
+      // Only a real slash-command start: the tag opens the message; quoted tags, meta and summary records don't count.
+      const m = !o.isMeta && !o.isCompactSummary && CMD.exec(textOf(o.message.content));
+      const key = o.uuid || f + ':' + lineNo;
+      if (m && !slashes.has(key)) slashes.set(key, { ts: o.timestamp, name: m[1] });
+      continue;
+    }
     if (o.type !== 'assistant' || !o.message) continue;
     const who = actor === 'main' && o.isSidechain ? 'subagent' : actor;
     if (Array.isArray(o.message.content)) for (const c of o.message.content)
@@ -102,7 +114,7 @@ const price = {};
 for (const [m, P] of Object.entries(obs)) price[m] = P.cost / P.w;
 
 const all = [...calls.values()].filter(r => r.ts >= since).sort((a, b) => (a.ts < b.ts ? -1 : 1));
-if (!all.length) { console.log('No API calls in this period.'); process.exit(0); }
+if (!all.length) { console.log('No API calls in this period.\n\n' + skillReport().join('\n')); process.exit(0); }
 for (const r of all) {
   const p = price[r.model];
   r.cost = p == null ? null : p * (r.in * W.in + r.out * W.out + r.cr * W.cr + r.cw5 * W.cw5 + r.cw1 * W.cw1) + r.web * WEB;
@@ -198,8 +210,42 @@ if (mainCtx.length) P(`  main-thread context: median ${k(mainCtx[Math.floor(main
 P('MAIN-THREAD EFFORT: ' + group(priced.filter(r => r.actor === 'main'), r => r.effort).map(g => `${g.key} ${pct(g.cost, TOTAL)} (thinking ${pct(g.think, g.out)} of output)`).join(' | '));
 const fast = priced.filter(r => r.speed !== 'standard');
 if (fast.length) P(`FAST MODE: ${fast.length} calls ${usd(sum(fast, r => r.cost)).trim()} (billed to usage credits, not plan limits)`);
-const sk = {}; for (const t of toolUses.values()) if (t.name === 'Skill' && t.ts >= since) { const n = t.input.skill || t.input.name || '?'; sk[n] = (sk[n] || 0) + 1; }
-P('SKILLS INVOKED: ' + (Object.entries(sk).sort((a, b) => b[1] - a[1]).map(([x, n]) => `${x} ${n}`).join(', ') || 'none'));
+for (const l of skillReport()) P(l);
 
 console.log(out.join('\n'));
 if (outJson) fs.writeFileSync(outJson, JSON.stringify({ price, total: TOTAL, calls: priced.map(({ file, parts, ...r }) => r) }, null, 1));
+
+// ---- skills: started (Skill tool or slash command), unused, read only -----------
+// Skill names are not private, so --private leaves them in.
+function skillReport() {
+  const inRange = t => !since || (t && t >= since);
+  const dirs = skillDirs.length ? skillDirs : [path.join(configDir, 'skills'), path.join(os.homedir(), '.agents', 'skills')];
+  const installed = new Set();
+  for (const d of dirs) { try { for (const e of fs.readdirSync(d)) { try { if (fs.statSync(path.join(d, e)).isDirectory()) installed.add(e); } catch {} } } catch {} }
+  const sk = {}, cmds = {};
+  const bump = (o, n, kind) => { (o[n] = o[n] || { tool: 0, slash: 0 })[kind]++; };
+  for (const t of toolUses.values()) if (t.name === 'Skill' && inRange(t.ts)) bump(sk, t.input.skill || t.input.name || '?', 'tool');
+  // A slash start counts as a skill when the name is installed or plugin-qualified; /clear, /model etc. are commands.
+  for (const t of slashes.values()) if (inRange(t.ts)) bump(installed.has(t.name) || t.name.includes(':') ? sk : cmds, t.name, 'slash');
+  const order = o => Object.entries(o).sort((a, b) => b[1].tool + b[1].slash - a[1].tool - a[1].slash || (a[0] < b[0] ? -1 : 1));
+  const lines = ['SKILLS INVOKED: ' + (order(sk).map(([x, n]) => `${x} ${n.tool + n.slash} (tool ${n.tool}, slash ${n.slash})`).join(', ') || 'none')];
+  if (Object.keys(cmds).length) lines.push('COMMANDS (slash commands that are not skills): ' + order(cmds).map(([x, n]) => `${x} ${n.slash}`).join(', '));
+  // Only exact names count as started: plugA:review never marks a local review skill as used.
+  const started = new Set(Object.keys(sk));
+  // A SKILL.md read counts only under an installed skills dir, so a repo checkout's copy doesn't.
+  const norm = p => p.replace(/\\/g, '/').toLowerCase();
+  const esc = p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefixes = dirs.map(d => norm(d).replace(/\/+$/, '')).concat(skillDirs.length ? [] : ['.claude/skills', '.agents/skills']);
+  const readOnly = new Set();
+  for (const t of toolUses.values()) {
+    if (!inRange(t.ts)) continue;
+    const text = t.name === 'Read' ? String(t.input.file_path || '') : t.name === 'Bash' ? String(t.input.command || '') : '';
+    for (const p of prefixes) for (const m of norm(text).matchAll(new RegExp(esc(p) + '/+([^/\\s"\']+)/+skill\\.md', 'g'))) readOnly.add(m[1]);
+  }
+  const unused = [...installed].filter(n => !started.has(n)).sort();
+  const readNotStarted = unused.filter(n => readOnly.has(n.toLowerCase()));
+  const dayCount = all.length ? Math.floor((new Date(dayOf(all[all.length - 1].ts) + 'T12:00') - new Date(dayOf(all[0].ts) + 'T12:00')) / 86400e3) + 1 : 0;
+  lines.push('', `UNUSED SKILLS (${unused.length} of ${installed.size}, ${days ? `last ${days} days` : `${dayCount} days of transcripts found`}): ` + (unused.join(', ') || 'none'));
+  if (readNotStarted.length) lines.push(`  read only (SKILL.md read, never started; routers are read as catalogs): ${readNotStarted.join(', ')}`);
+  return lines;
+}
