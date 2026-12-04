@@ -139,6 +139,17 @@ function fakePlatform() {
     state.calls.push(`${init.method} ${p}`);
     state.requests.push({ method: init.method, url: String(url) });
     let body = init.body && typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
+    const verList = /^\/v1\/skills\/([^/]+)\/versions$/.exec(p);
+    if (init.method === 'GET' && verList) {
+      const vs = state.skills.find((x) => x.id === verList[1]);
+      return reply({ data: vs ? [{ type: 'skill_version', id: vs.latest_version_id, skill_id: vs.id }] : [], next_page: null });
+    }
+    if (init.method === 'DELETE') {
+      const m = /^\/v1\/skills\/([^/]+)(?:\/versions\/([^/]+))?$/.exec(p);
+      if (m[2]) return reply({ type: 'skill_version_deleted', id: m[2] });
+      state.skills = state.skills.filter((x) => x.id !== m[1]);
+      return reply({ type: 'skill_deleted', id: m[1] });
+    }
     if (init.method === 'GET') {
       const all = { '/v1/agents': state.agents, '/v1/environments': state.environments, '/v1/skills': state.skills }[p];
       return reply({ data: all || [], next_page: null });
@@ -374,6 +385,66 @@ test('CK-4: two custom skills with one display name stop the sync before any wri
     assert.match(res.lines.join('\n'), /skill_dup_1[\s\S]*skill_dup_2|skill_dup_2[\s\S]*skill_dup_1/);
   }
   assert.deepEqual(writes(plat), []);
+});
+
+test('CK-4: the duplicate error names the dedupe input', async () => {
+  const plat = fakePlatform();
+  plat.state.skills.push(seededSkill('alpha', 'skill_dup_1'), seededSkill('alpha', 'skill_dup_2'));
+  await assert.rejects(run(plat, REPO, 'live'), /dedupe/);
+});
+
+const seedDuplicates = (plat) => {
+  plat.state.skills.push(
+    { ...seededSkill('alpha', 'skill_dup_1'), latest_version: '100' },
+    { ...seededSkill('alpha', 'skill_dup_2'), latest_version: '200' },
+    { ...seededSkill('alpha', 'skill_dup_3'), latest_version: '300' },
+    seededSkill('beta', 'skill_seed_b'),
+  );
+  plat.state.agents.push({
+    id: 'agent_x', name: 'agents-demo', skills: [{ type: 'custom', skill_id: 'skill_dup_1', version: 'latest' }], metadata: {},
+  });
+};
+
+test('CK-4: dedupe with read_only writes nothing and logs the plan', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  const res = await run(plat, REPO, 'live', { SYNC_DEDUPE: 'true', SYNC_READ_ONLY: 'true' });
+  assert.equal(res.code, 0);
+  assert.deepEqual(writes(plat), []);
+  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('would delete skill_dup_2'));
+  assert.ok(res.lines.includes('would delete skill_dup_3'));
+  assert.ok(!res.lines.some((l) => /^(kept|deleted) /.test(l)));
+});
+
+test('CK-4: dedupe keeps the referenced skill and deletes the versions and then the others', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  const res = await run(plat, REPO, 'live', { SYNC_DEDUPE: 'true' });
+  assert.equal(res.code, 0);
+  assert.ok(res.lines.includes('kept skill_dup_1 for alpha'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('deleted skill_dup_2'));
+  assert.ok(res.lines.includes('deleted skill_dup_3'));
+  const calls = plat.state.calls;
+  assert.ok(calls.indexOf('DELETE /v1/skills/skill_dup_2/versions/ver_skill_dup_2') < calls.indexOf('DELETE /v1/skills/skill_dup_2'));
+  assert.ok(!calls.some((c) => c.startsWith('DELETE') && c.includes('skill_dup_1')));
+  assert.deepEqual(plat.state.skills.map((s) => s.id).sort(), ['skill_dup_1', 'skill_seed_b']);
+});
+
+test('CK-4: dedupe with no skill referenced keeps the newest version', () => {
+  const skills = [
+    { id: 'a', display_name: 'x', latest_version: '100' }, { id: 'b', display_name: 'x', latest_version: '300' },
+    { id: 'c', display_name: 'x', latest_version: '200' }, { id: 'solo', display_name: 'y' },
+  ];
+  assert.deepEqual(sync.planDedupe({ skills, agents: [] }), [{ name: 'x', keep: 'b', remove: ['a', 'c'] }]);
+});
+
+test('CK-4: without the dedupe input nothing is deleted, also on a read-only run', async () => {
+  const plat = fakePlatform();
+  seedFirstRun(plat);
+  const res = await run(plat, REPO, 'live', { SYNC_READ_ONLY: 'true' });
+  assert.equal(res.code, 0);
+  assert.ok(!plat.state.calls.some((c) => c.startsWith('DELETE')));
 });
 
 test('CK-5: the log lists each custom skill and an environment drift names its field', async () => {

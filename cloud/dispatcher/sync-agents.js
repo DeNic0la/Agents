@@ -58,6 +58,21 @@ function logPlan(plan, readOnly, log) {
   }
 }
 
+// Dedupe (SYNC_DEDUPE=true, manual runs only): per display name keep one custom skill and remove the
+// others. A read-only run logs the plan. A live run removes each skill's versions, then the skill,
+// and logs `deleted <id>` once that succeeded.
+async function dedupeSkills({ client, groups, readOnly, log }) {
+  for (const g of groups) {
+    log(readOnly ? `would keep ${g.keep} for ${g.name}` : `kept ${g.keep} for ${g.name}`);
+    for (const id of g.remove) {
+      if (readOnly) { log(`would delete ${id}`); continue; }
+      for (const v of await client.listSkillVersions(id)) await client.deleteSkillVersion(id, v.id);
+      await client.deleteSkill(id);
+      log(`deleted ${id}`);
+    }
+  }
+}
+
 // Environments, then skills (collecting their ids), then agents; each write is logged after it succeeded.
 async function applyPlan({ client, plan, presetSkills, settings, personaTexts, log }) {
   for (const e of plan.environments) {
@@ -114,11 +129,17 @@ async function main({ client, io = realIo, env = process.env, settings, log = co
   for (const name of new Set(defs.flatMap((x) => x.skills))) presetSkills[name] = readPresetSkill(name, io);
 
   // read everything first; nothing is written before the plan is made
-  const [environments, skills, agents] = await Promise.all([client.listEnvironments(), client.listSkills(), client.listAgents()]);
+  let [environments, skills, agents] = await Promise.all([client.listEnvironments(), client.listSkills(), client.listAgents()]);
   for (const s of skills) log(`custom skill: ${s.display_name} (${s.id})`);
+  const readOnly = env.SYNC_READ_ONLY === 'true';
+  if (env.SYNC_DEDUPE === 'true') {
+    const groups = sync.planDedupe({ skills, agents });
+    await dedupeSkills({ client, groups, readOnly, log });
+    const gone = new Set(groups.flatMap((g) => g.remove));
+    skills = skills.filter((s) => !gone.has(s.id));
+  }
   const plan = sync.planSync({ settings, definitions: defs, personaTexts, presetSkills, environments, skills, agents });
 
-  const readOnly = env.SYNC_READ_ONLY === 'true';
   logPlan(plan, readOnly, log);
   if (readOnly) {
     log('read-only: nothing written');

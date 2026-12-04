@@ -166,7 +166,7 @@ function planSync({ settings, definitions, personaTexts, presetSkills, environme
   const skillPlan = Object.entries(presetSkills).map(([name, { digest }]) => {
     const found = (skills || []).filter((s) => s.display_name === name);
     if (found.length > 1) {
-      throw new Error(`skill ${name}: ${found.length} custom skills have this display name (${found.map((s) => s.id).join(', ')}); delete or rename all but one, then run again`);
+      throw new Error(`skill ${name}: ${found.length} custom skills have this display name (${found.map((s) => s.id).join(', ')}); delete or rename all but one, or run the sync with the dedupe input (workflow_dispatch, SYNC_DEDUPE=true) to remove the extra ones, then run again`);
     }
     if (!found.length) return { name, digest, action: 'create' };
     const id = found[0].id;
@@ -187,6 +187,36 @@ function planSync({ settings, definitions, personaTexts, presetSkills, environme
   return { environments: envPlan, skills: skillPlan, agents: agentPlan };
 }
 
+// Bigger means newer: a skill's latest_version is a timestamp-like string, created_at an ISO time.
+function newerSkill(a, b) {
+  const v = (s) => String(s.latest_version || '');
+  if (v(a).length !== v(b).length) return v(a).length > v(b).length;
+  if (v(a) !== v(b)) return v(a) > v(b);
+  return String(a.created_at || '') > String(b.created_at || '');
+}
+
+// Per display name with more than one custom skill, keep exactly one and list the others for removal.
+// Rule: keep the skill that the existing agents (agents-<role>) reference; when several or none
+// are referenced, keep the one with the newest version (latest_version, then created_at; on a
+// tie the first listed). Pure: returns [{ name, keep, remove: [ids] }].
+function planDedupe({ skills, agents }) {
+  const referenced = new Set();
+  for (const a of (agents || []).filter((x) => !x.archived_at && String(x.name || '').startsWith(AGENT_PREFIX))) {
+    for (const s of a.skills || []) if (s && s.skill_id) referenced.add(s.skill_id);
+  }
+  const byName = new Map();
+  for (const s of skills || []) byName.set(s.display_name, [...(byName.get(s.display_name) || []), s]);
+  const out = [];
+  for (const [name, group] of byName) {
+    if (group.length < 2) continue;
+    const used = group.filter((s) => referenced.has(s.id));
+    const pool = used.length ? used : group;
+    const keep = pool.reduce((best, s) => (newerSkill(s, best) ? s : best));
+    out.push({ name, keep: keep.id, remove: group.filter((s) => s !== keep).map((s) => s.id) });
+  }
+  return out;
+}
+
 // files: [[path, content]] in any order
 function skillDigest(files) {
   const h = crypto.createHash('sha256');
@@ -198,5 +228,5 @@ function skillDigest(files) {
 
 module.exports = {
   parseDefinition, desiredAgent, agentChanged, desiredEnvironments, covers, firstDifference, skillDigest,
-  formatSkillsMeta, parseSkillsMeta, planSync, AGENT_PREFIX, DIGEST_LENGTH,
+  formatSkillsMeta, parseSkillsMeta, planSync, planDedupe, AGENT_PREFIX, DIGEST_LENGTH,
 };
