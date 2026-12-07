@@ -63,7 +63,13 @@
     "desktop-commander@synced": false,
     "claude-bridge@synced": false,
     "design@synced": false,
-    "data@synced": false
+    "data@synced": false,
+    "textfold@textfold": true
+  },
+  "extraKnownMarketplaces": {
+    "textfold": {
+      "source": { "source": "github", "repo": "chenxiachan/textfold" }
+    }
   },
   "modelSettings": {
     "claude-opus-5-5": {
