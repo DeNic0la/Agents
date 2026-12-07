@@ -16,11 +16,11 @@ Builds a lesson: a standalone offline HTML page where an animated 3D or 2D figur
 ## When to use
 
 - **The user asks for it:** to visualize, animate or show step by step how something works, or to see it rather than read it. Go to the process.
-- **A mechanism is hard to follow in text:** moving parts, several interacting steps, or state that changes over time (an engine cycle, a consensus round, a cache eviction). Offer a lesson in one line with its cost (some minutes of build time and two to four reviewer agents), and start only on a yes.
+- **A mechanism is hard to follow in text:** moving parts, several interacting steps, or state that changes over time (an engine cycle, a consensus round, a cache eviction). Offer a lesson in one line with its cost (some minutes of build time and two to four reviewer agents), once per topic, and start only on a yes.
 
 **Pick something else when:**
 
-- **The result goes into Jira, Confluence, a chat (Webex, Teams, Slack) or a mail.** A lesson is an interactive page with scripts and WebGL: a ticket or wiki page won't run it, a chat shows it as a file to download, and mail filters often block HTML attachments. Draw a static diagram the target can show (Mermaid, SVG or PNG). When a lesson exists already, send its screenshots from `<lesson folder>/shots/` as pictures and offer the HTML file separately.
+- **The result goes into Jira, Confluence, a chat (Webex, Teams, Slack) or a mail.** A lesson is an interactive page with scripts and WebGL: a ticket or wiki page won't run it, a chat shows it as a file to download, and mail filters often block HTML attachments. Make a static picture the target can show: a PNG works everywhere, Mermaid only where the target renders it. When a lesson exists already, pick the screenshots from `<lesson folder>/shots/` that show the point, send them as pictures, and offer the HTML file separately.
 - **The question is about numbers in data:** use `data-visualization` or `build-dashboard`.
 - **A quick sketch answers it** (the structure of some code, a sequence of calls): draw it as Mermaid or ASCII in the reply.
 
