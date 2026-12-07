@@ -376,7 +376,13 @@
     "streaming-skills-plugin@synced": false,
     "supermatt@synced": false,
     "task-observer@synced": false,
-    "context7@claude-plugins-official": true
+    "context7@claude-plugins-official": true,
+    "textfold@textfold": true
+  },
+  "extraKnownMarketplaces": {
+    "textfold": {
+      "source": { "source": "github", "repo": "chenxiachan/textfold", "ref": "v0.10.58" }
+    }
   },
   "modelSettings": {
     "claude-opus-5-5": {

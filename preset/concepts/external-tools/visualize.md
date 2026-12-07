@@ -14,9 +14,9 @@ The toolkit folder is `~/.agents/tools/visualize`, written `$HOME/.agents/tools/
 
 Check: `git -C "$HOME/.agents/tools/visualize" rev-parse HEAD` prints the pinned commit, `node_modules` exists in that folder, and `node --version` is 24 or later.
 
-Needs Node.js 24 or later, a recent pnpm, git, and Google Chrome or Chromium for the checks. On Windows the toolkit looks only in `Program Files\Google\Chrome`; for any other browser location set `CHROME_PATH` to its executable. ffmpeg is optional (lesson loops for publishing).
+Needs Node.js 24 or later, a recent pnpm, git, and Google Chrome or Chromium for the checks. On Windows the toolkit looks only in `Program Files\Google\Chrome`; for any other browser location set `CHROME_PATH` to its executable. ffmpeg is optional (lesson loops for publishing). If Node.js 24 or pnpm is missing, stop and tell the user: installing a runtime is a step of its own that needs a separate yes.
 
-1. A partial clone at the pin, without the gallery, the README media and the example voice tracks (about 6.5 MB instead of about 134 MB). The commands work unchanged in bash and PowerShell:
+1. A partial clone at the pin, without the gallery, the README media and the example voice tracks (about 6.5 MB instead of about 134 MB; the `pnpm install` adds about 500 MB of dependencies). The commands work unchanged in bash and PowerShell:
    ```sh
    git clone --filter=blob:none --no-checkout https://github.com/Aaryan1524/Visualize.git "$HOME/.agents/tools/visualize"
    git -C "$HOME/.agents/tools/visualize" sparse-checkout set --no-cone '/*' '!gallery/' '!.github/assets/' '!examples/*/voice.json' '!examples/*/voice/'
@@ -37,7 +37,7 @@ Only when the user asks for a newer version:
 
 ## Run
 
-The toolkit's `SKILL.md` gives the commands; `<skill>` in it means `~/.agents/tools/visualize`. Each lesson gets its own folder outside the toolkit (`new-studio.mjs ... --dir <folder>`), and its page lands in `<folder>/dist/<slug>.html`. The reference examples it points to (`examples/turbofan-studio/`, `examples/venturi-atomizer/`, `examples/lru-studio/`) are in the partial clone.
+The toolkit's `SKILL.md` gives the commands; `<skill>` in it means `$HOME/.agents/tools/visualize` (`node` gets `~` unexpanded from PowerShell, so write `$HOME` or the absolute path). Each lesson gets its own folder outside the toolkit (`new-studio.mjs ... --dir <folder>`), and its page lands in `<folder>/dist/<slug>.html`. The reference examples it points to (`examples/turbofan-studio/`, `examples/venturi-atomizer/`, `examples/lru-studio/`) are in the partial clone.
 
 ## Limits
 

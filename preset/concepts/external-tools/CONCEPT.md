@@ -17,6 +17,7 @@ Security scanners aren't listed here. They live in the security-scanning concept
 |---|---|---|
 | maigret | looking up which sites an account name exists on, or building an OSINT report from a username | [maigret.md](maigret.md) |
 | Pulse Diagnostics | on Windows: why the PC crashed, restarted or blue-screened, a crash history or health report, reading an exported `.evtx` | [pulse-diagnostics.md](pulse-diagnostics.md) |
+| TextFold | a long document (paper, web page, PDF, Office file) read at a chosen depth, from its topic to one section in full | [textfold.md](textfold.md) |
 | Visualize | an object, machine, algorithm or protocol explained as an animated step-through page (the `visualize` skill is the entry point) | [visualize.md](visualize.md) |
 
 ## Setting up a tool
@@ -54,4 +55,5 @@ How:
 - [adding-a-tool.md](adding-a-tool.md): read when adding a tool to this list: the file format and what to check first.
 - [maigret.md](maigret.md): read when looking up a username across sites.
 - [pulse-diagnostics.md](pulse-diagnostics.md): read when diagnosing crashes, restarts or health on a Windows PC.
+- [textfold.md](textfold.md): read when reading a long document at a chosen depth.
 - [visualize.md](visualize.md): read when building a visual explanation with the `visualize` skill, or when bumping its pinned commit.
