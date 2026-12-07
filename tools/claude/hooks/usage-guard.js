@@ -5,7 +5,7 @@
 // - A workflow, or a subagent on a top-tier model, while weekly usage is ahead of pace: ask.
 // - A model switch on a context above USAGE_SWITCH_ASK_TOKENS (default 100000): ask, because
 //   the new model starts with an empty cache and writes the whole context again.
-// - Right after a compaction: remind the agent of rule 4 (keep approved work going, offer a handoff at the next break).
+// - Right after a compaction: remind the agent of rule 4 (keep approved work going, offer a handoff at the next break, once per session).
 // The weekly reading comes from <config dir>/usage-pace.json, saved by statusline/usage-pace.js;
 // the pace line is weighted by its weekday weights (statusline/weekly-pace.js).
 'use strict';
@@ -57,7 +57,8 @@ function subagentModel(input) {
 
 const COMPACTED = 'Context was just compacted, and the summary drops detail. Usage-budget rule 4: keep working on what the user ' +
   'approved or asked you to continue; never stop it to write a handoff or to ask for approval again. At the next natural break, ' +
-  'offer a handoff that carries every rule, decision and approval the user stated in this session, so a fresh session can go on without asking again.';
+  'offer a handoff that carries every rule, decision and approval the user stated in this session, so a fresh session can go on without asking again. ' +
+  'Offer it once per session: skip it if you already offered one, and if the user declines, keep going.';
 
 function decide(input, now) {
   const event = input.hook_event_name;
