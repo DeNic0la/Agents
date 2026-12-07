@@ -165,7 +165,14 @@ function createPlatformClient({
     createSkill: (files, displayName) => request('POST', '/v1/skills', skillForm(files, displayName)),
     // a version takes files only; it can't set a display name
     createSkillVersion: (id, files) => request('POST', `/v1/skills/${id}/versions`, skillForm(files)),
-    listAgents: () => listAll('/v1/agents'),
+    // Removal (dedupe): https://platform.claude.com/docs/en/api/http/skills (DELETE /v1/skills/{skill_id}),
+    // https://platform.claude.com/docs/en/api/http/beta/skills/versions/delete (DELETE .../versions/{version}) and
+    // the version list (GET .../versions). There is no archive operation. A skill is deleted after its versions.
+    listSkillVersions: (id) => listAll(`/v1/skills/${id}/versions`),
+    deleteSkillVersion: (id, version) => request('DELETE', `/v1/skills/${id}/versions/${version}`),
+    deleteSkill: (id) => request('DELETE', `/v1/skills/${id}`),
+    // includeArchived: the dedupe must see every agent that references a skill (docs: include_archived)
+    listAgents: ({ includeArchived } = {}) => listAll('/v1/agents', includeArchived ? { include_archived: true } : undefined),
     getAgent: (id) => request('GET', `/v1/agents/${id}`),
     createAgent: (body) => request('POST', '/v1/agents', body),
     updateAgent: (id, version, body) => request('POST', `/v1/agents/${id}`, { ...body, version }),

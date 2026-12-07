@@ -7,6 +7,7 @@
 const L = require('./labels');
 const { actorKind } = require('./actors');
 const { formatRecord, parseRecord, neutralizeMarkers } = require('./markers');
+const { kindOfWaiting } = require('./ask');
 
 const STATUS_TITLE = 'Cloud workflow status';
 const MAX_LIST = 50; // entries per list; the body stays far below GitHub's 65,536 characters
@@ -92,7 +93,7 @@ function statusBody({ open, merged, month, flags, window, mode, settings, status
   const progress = [];
   for (const i of issues.sort((a, b) => a.number - b.number)) {
     const why = waitsForOwner(i);
-    if (why) waiting.push({ ...i, why });
+    if (why) waiting.push({ ...i, why, kind: kindOfWaiting(i.labels, stateOf(i.labels)) });
     else if (stateOf(i.labels)) progress.push({ ...i, why: stateOf(i.labels) });
   }
 
@@ -109,7 +110,7 @@ function statusBody({ open, merged, month, flags, window, mode, settings, status
     '',
     `## Waits for you (${waiting.length})`,
     '',
-    ...list(waiting, (i) => `- #${i.number} ${code(i.why)}: ${safeTitle(i.title)}`),
+    ...list(waiting, (i) => `- #${i.number} ${i.kind ? `**${i.kind}** (${code(i.why)})` : code(i.why)}: ${safeTitle(i.title)}`),
     '',
     `## In progress (${progress.length})`,
     '',

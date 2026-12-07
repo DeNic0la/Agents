@@ -8,7 +8,7 @@ shopt -s nullglob
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 AGENTS_DIR="$(cd "$(dirname "$SELF")/.." && pwd)"
 SRC="$AGENTS_DIR/preset"
-KINDS="concepts references skills agents commands hooks"
+KINDS="concepts references skills agents commands"
 START_MARK="<!-- agents-preset:start -->"
 END_MARK="<!-- agents-preset:end -->"
 # shellcheck source=../lib/common.sh
@@ -145,7 +145,7 @@ resolve() {
 targets() {
   local item="$1" n
   case "$item" in
-    concepts/*|references/*|hooks/*)
+    concepts/*|references/*)
       printf 'copy\t.agents/%s\n' "$item" ;;
     skills/*)
       # Repo version: the recipe, plus a Claude Code mirror of the generated
@@ -889,7 +889,7 @@ update_instructions() {
 
 # Makes the project match the given list of items.
 apply() {
-  local -a old=() keep=() hooks=() pending=() missing=() old_composed=() sorted=()
+  local -a old=() keep=() pending=() missing=() old_composed=() sorted=()
   local item mode path conflict n
   while IFS= read -r item; do old+=("$item"); done < <(selected)
   if [ -f "$COMPOSED_FILE" ]; then
@@ -945,7 +945,6 @@ apply() {
     keep+=("$item")
     [ -z "$DRY_RUN" ] || continue
     case "$item" in
-      hooks/*) hooks+=("$item") ;;
       skills/*|agents/*)
         if [ -n "${SPECIFICS[$item]-}" ]; then
           [ -n "${COMPOSED[$item]-}" ] || missing+=("$item")
@@ -1012,11 +1011,6 @@ apply() {
     echo "Your agent writes the levels from each recipe the first time they're needed, or ask it now: \"write the levels of our tailored skills and subagents\"."
   fi
 
-  if [ ${#hooks[@]} -gt 0 ]; then
-    echo
-    echo "Hooks are copied to .agents/hooks but not registered. Register them per tool:"
-    echo "  Claude Code: .claude/settings.json   Codex: .codex/hooks.json   Copilot: .github/hooks/*.json"
-  fi
   # The project is set up either way; a list that can't be written only costs the next update.
   remember_project || echo "warning: couldn't update the checkout list in $CHECKOUTS" >&2
 }
@@ -1072,7 +1066,7 @@ remember_project() {
 # The preset's items at a commit, as kind/name (one git call, not one per item).
 tree_items() {
   git -C "$AGENTS_DIR" ls-tree -r --name-only "$1" -- preset 2>/dev/null \
-    | sed -n 's#^preset/\(\(concepts\|references\|skills\|agents\|commands\|hooks\)/[^/]*\).*#\1#p' \
+    | sed -n 's#^preset/\(\(concepts\|references\|skills\|agents\|commands\)/[^/]*\).*#\1#p' \
     | grep -v -e '/INDEX\.md$' -e '^agents/recipes$' | LC_ALL=C sort -u
 }
 
@@ -1167,9 +1161,15 @@ catalog() {
 
 # Files changed in the preset repo since the last commit: staged, unstaged and untracked.
 # Empty before the first commit, when everything is new anyway.
+# With a ref ("check --base <ref>"), also the files committed since its merge base with HEAD.
 changed_files() {
+  local base="${1-}" mb
   git -C "$AGENTS_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1 || return 0
-  { git -C "$AGENTS_DIR" diff -z --name-only HEAD; git -C "$AGENTS_DIR" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
+  if [ -n "$base" ]; then
+    mb="$(git -C "$AGENTS_DIR" merge-base "$base" HEAD)" || return 1
+    git -C "$AGENTS_DIR" diff -z --no-renames --name-only "$mb...HEAD" | tr '\0' '\n'
+  fi
+  { git -C "$AGENTS_DIR" diff -z --no-renames --name-only HEAD; git -C "$AGENTS_DIR" ls-files -z --others --exclude-standard; } | tr '\0' '\n'
 }
 
 # True if the file contains a NUL byte.
@@ -1225,6 +1225,20 @@ skill_facts() {
 # Validates the preset: the skill rules (concepts/portable-skills), the README catalog,
 # file hygiene, and (as warnings) the change rules from the repo's AGENTS.md.
 cmd_check() {
+  local base=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --base) [ $# -ge 2 ] && [ -n "$2" ] || die "check: --base needs a ref"; base="$2"; shift 2 ;;
+      --base=?*) base="${1#--base=}"; shift ;;
+      *) die "check: unknown option $1 (usage: agents check [--base <ref>])" ;;
+    esac
+  done
+  if [ -n "$base" ]; then
+    git -C "$AGENTS_DIR" rev-parse -q --verify "$base^{commit}" >/dev/null 2>&1 \
+      || die "check: --base $base is an unknown ref (in CI, fetch the base branch first)"
+    git -C "$AGENTS_DIR" merge-base "$base" HEAD >/dev/null 2>&1 \
+      || die "check: --base $base has no merge base with HEAD (too little history fetched?)"
+  fi
   local errors=0 warnings=0 dir n name desc compat key f by kind want
   local -a listed=() changed=()
   local -A fact=()
@@ -1354,23 +1368,76 @@ cmd_check() {
       END { if (file != "" && !model) print file }
     ' "${agent_files[@]}")
   fi
-  # Claude Code lists a skill set to "name-only" in the default settings' skillOverrides without its description.
-  local -a name_only=()
+  # Claude Code lists a skill set to "name-only" in skillOverrides without its description. Every settings file an
+  # install can pick (the default and each environment's) has to agree, so each one is read once, here.
+  # Every "skill": "value" pair counts, also several on one line. An explicit value is a decision, so the values
+  # of a skill must be equal in all files. The one place for the exceptions, which keep their description on
+  # purpose: docs/decisions/0002-name-only-skill-listing-and-skill-router.md
+  local -a listing_exceptions=(skill-router dependency-vetting)
+  local -a settings_files=() candidates=("$AGENTS_DIR/tools/claude/settings.json") lens=()
+  local -A override_val=() override_seen=()
+  local sf sfl k v val vals distinct missing_n
+  for sf in "$AGENTS_DIR"/tools/environments/*/claude/settings.json; do [ -f "$sf" ] && candidates+=("$sf"); done
+  for sf in "${candidates[@]}"; do
+    sfl="${sf#"$AGENTS_DIR"/}"
+    if [ ! -r "$sf" ]; then err "$sfl: can't read the file"; continue; fi
+    local has_block=""
+    while IFS=' ' read -r k v; do
+      if [ "$k" = "@block" ]; then has_block=1; continue; fi
+      override_val["$sf|$k"]="$v"; override_seen["$k"]=1
+    done < <(tr ',{' '\n\n' < "$sf" | awk '
+      /"skillOverrides"/ { inb = 1; print "@block"; next }
+      inb {
+        if (match($0, /"[a-z0-9-]+"[ \t]*:[ \t]*"[A-Za-z-]+"/)) {
+          pair = substr($0, RSTART, RLENGTH); split(pair, p, "\"")
+          print p[2], p[4]
+        }
+        if ($0 ~ /}/) inb = 0
+      }')
+    if [ -z "$has_block" ]; then err "$sfl has no skillOverrides block"; continue; fi
+    settings_files+=("$sf")
+  done
   local listing=0 listing_count=0 claude_listing=0 name_only_count=0
-  while IFS= read -r n; do name_only+=("$n"); done < <(sed -n 's/^[[:space:]]*"\([a-z0-9-]*\)":[[:space:]]*"name-only".*/\1/p' "$AGENTS_DIR/tools/claude/settings.json" 2>/dev/null)
   for dir in "$SRC"/skills/*/; do
     n="${dir%/}"; n="${n##*/}"
     [ -z "${fact[$n/user-claude]-}" ] || continue
     desc="${fact[$n/description]-}"
     listing=$((listing + ${#n} + ${#desc})); listing_count=$((listing_count + 1))
-    if in_list "$n" ${name_only[@]+"${name_only[@]}"}; then
-      claude_listing=$((claude_listing + ${#n})); name_only_count=$((name_only_count + 1))
-    else
-      claude_listing=$((claude_listing + ${#n} + ${#desc}))
+    lens+=("$((${#n} + ${#desc})) $n")
+    if [ "${#settings_files[@]}" -gt 0 ]; then
+      vals=""; distinct=""; missing_n=0; local -a dv=()
+      for sf in "${settings_files[@]}"; do
+        sfl="${sf#"$AGENTS_DIR"/}"
+        val="${override_val[$sf|$n]-}"
+        if [ -z "$val" ]; then missing_n=$((missing_n + 1)); val="missing"; fi
+        vals="$vals${vals:+, }$val in $sfl"
+        case " $distinct " in *" $val "*) ;; *) distinct="$distinct $val" ;; esac
+      done
+      dv=($distinct)
+      if [ "${#dv[@]}" -gt 1 ]; then
+        err "skill $n has different skillOverrides values: $vals - make every settings file agree"
+      elif [ "$missing_n" -gt 0 ] && ! in_list "$n" ${listing_exceptions[@]+"${listing_exceptions[@]}"}; then
+        err "skill $n is agent-invoked but has no entry in skillOverrides of any settings file, so Claude Code lists its full description - add \"name-only\" to every settings file, or add it to listing_exceptions in bin/agents (see docs/decisions/0002-name-only-skill-listing-and-skill-router.md)"
+      fi
+      if [ "${override_val[${settings_files[0]}|$n]-}" = "name-only" ]; then
+        claude_listing=$((claude_listing + ${#n})); name_only_count=$((name_only_count + 1))
+        continue
+      fi
+    fi
+    claude_listing=$((claude_listing + ${#n} + ${#desc}))
+  done
+  for k in "${!override_seen[@]}"; do
+    if [ ! -d "$SRC/skills/$k" ] || [ -n "${fact[$k/user-claude]-}" ]; then
+      warn "skillOverrides names $k, which isn't an agent-invoked skill in preset/skills - remove the stale entry"
     fi
   done
   echo "note: $listing_count agent-invoked skills put $listing characters of names and descriptions into every Codex and Copilot session (Codex's listing budget is 2% of the context window)"
   echo "note: in Claude Code, $name_only_count of them are listed by name only (skillOverrides), so they take $claude_listing characters (its budget is 1% of the context window)"
+  local ceiling="${AGENTS_LISTING_CEILING:-24000}"
+  case "$ceiling" in ''|*[!0-9]*) ceiling=24000 ;; esac
+  if [ "$listing" -gt "$ceiling" ]; then
+    warn "the Codex and Copilot listing is $listing characters, over the ceiling of $ceiling (AGENTS_LISTING_CEILING); longest: $(printf '%s\n' ${lens[@]+"${lens[@]}"} | sort -rn | head -3 | awk '{ printf "%s%s (%d)", (NR > 1 ? ", " : ""), $2, $1 }') - shorten those descriptions"
+  fi
 
   # Plain text files only: links don't survive a Windows checkout, and agents can't read binaries.
   # One search per rule, not per file, so it stays fast in Git Bash.
@@ -1385,7 +1452,7 @@ cmd_check() {
   done < <(LC_ALL=C grep -rlaP '\x00' "$SRC" "$AGENTS_DIR/tools")
 
   # Change rules from this repo's AGENTS.md. Only a person can judge them, so they warn.
-  while IFS= read -r f; do [ -n "$f" ] && changed+=("$f"); done < <(changed_files)
+  while IFS= read -r f; do [ -n "$f" ] && changed+=("$f"); done < <(changed_files "$base")
   if [ ${#changed[@]} -gt 0 ]; then
     if in_list lib/common.sh "${changed[@]}" && ! in_list install.ps1 "${changed[@]}"; then
       warn "lib/common.sh changed but install.ps1 didn't - keep global_mappings and Get-Mappings in sync"
@@ -1601,7 +1668,7 @@ case "$cmd" in
   sync)    cmd_sync ;;
   update)  cmd_update "$@" ;;
   install) global_install ;;
-  check)   cmd_check ;;
+  check)   cmd_check "$@" ;;
   audit)   cmd_audit "$@" ;;
   -h|--help|help|"") usage ;;
   *) usage >&2; exit 1 ;;

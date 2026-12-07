@@ -139,6 +139,31 @@ function fakePlatform() {
     state.calls.push(`${init.method} ${p}`);
     state.requests.push({ method: init.method, url: String(url) });
     let body = init.body && typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
+    const verList = /^\/v1\/skills\/([^/]+)\/versions$/.exec(p);
+    if (init.method === 'GET' && verList) {
+      const vs = state.skills.find((x) => x.id === verList[1]);
+      const ids = (state.versions && state.versions[verList[1]]) || (vs ? [vs.latest_version_id] : []);
+      const from = Number(u.searchParams.get('page') || 0);
+      const next = from + 2 < ids.length ? String(from + 2) : null;
+      state.versionPages = (state.versionPages || 0) + 1;
+      return reply({ data: ids.slice(from, from + 2).map((id) => ({ type: 'skill_version', id, skill_id: verList[1] })), next_page: next });
+    }
+    if (init.method === 'DELETE') {
+      const m = /^\/v1\/skills\/([^/]+)(?:\/versions\/([^/]+))?$/.exec(p);
+      if (m[2]) {
+        const vs = state.skills.find((x) => x.id === m[1]);
+        state.versions = state.versions || {};
+        state.versions[m[1]] = state.versions[m[1]] || (vs ? [vs.latest_version_id] : []);
+        if (state.versions[m[1]].length <= 1) {
+          return reply({ error: { message: "cannot delete a Skill's only version. Delete the Skill, or create another version first" } }, 400);
+        }
+        state.versions[m[1]] = state.versions[m[1]].filter((v) => v !== m[2]);
+        return reply({ type: 'skill_version_deleted', id: m[2] });
+      }
+      if (state.failDelete && state.failDelete.includes(m[1])) return reply({ error: { message: 'cannot delete' } }, 400);
+      state.skills = state.skills.filter((x) => x.id !== m[1]);
+      return reply({ type: 'skill_deleted', id: m[1] });
+    }
     if (init.method === 'GET') {
       const all = { '/v1/agents': state.agents, '/v1/environments': state.environments, '/v1/skills': state.skills }[p];
       return reply({ data: all || [], next_page: null });
@@ -374,6 +399,190 @@ test('CK-4: two custom skills with one display name stop the sync before any wri
     assert.match(res.lines.join('\n'), /skill_dup_1[\s\S]*skill_dup_2|skill_dup_2[\s\S]*skill_dup_1/);
   }
   assert.deepEqual(writes(plat), []);
+});
+
+test('CK-4: the duplicate error names the dedupe input', async () => {
+  const plat = fakePlatform();
+  plat.state.skills.push(seededSkill('alpha', 'skill_dup_1'), seededSkill('alpha', 'skill_dup_2'));
+  await assert.rejects(run(plat, REPO, 'live'), /dedupe/);
+});
+
+// Real skill shape: latest_version_id (opaque), created_at, updated_at, display_name (not unique).
+const dupSkill = (name, id, updated) => ({ ...seededSkill(name, id), created_at: '2026-01-01T00:00:00Z', updated_at: updated });
+const demoAgent = (skillId, extra = {}) => ({
+  id: 'agent_x', name: 'agents-demo', skills: [{ type: 'custom', skill_id: skillId, version: 'latest' }], metadata: {}, ...extra,
+});
+const seedDuplicates = (plat) => {
+  plat.state.skills.push(
+    dupSkill('alpha', 'skill_dup_1', '2026-02-01T00:00:00Z'),
+    dupSkill('alpha', 'skill_dup_2', '2026-03-01T00:00:00Z'),
+    dupSkill('alpha', 'skill_dup_3', '2026-04-01T00:00:00Z'),
+    seededSkill('beta', 'skill_seed_b'),
+  );
+  plat.state.agents.push(demoAgent('skill_dup_1'));
+};
+const deletes = (plat) => plat.state.calls.filter((c) => c.startsWith('DELETE'));
+const DEDUPE = { SYNC_DEDUPE: 'true' };
+
+test('CK-4: dedupe with read_only writes nothing, counts versions and logs the plan', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3', 'v4', 'v5'] };
+  const res = await run(plat, REPO, 'live', { ...DEDUPE, SYNC_READ_ONLY: 'true' });
+  assert.equal(res.code, 0);
+  assert.deepEqual(writes(plat), []);
+  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha (1 version)'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('would delete skill_dup_2 (5 versions)'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('would delete skill_dup_3 (1 version)'));
+  assert.ok(res.lines.some((l) => /plan below assumes the deletions/.test(l)));
+  assert.ok(!res.lines.some((l) => /^(kept|deleted) /.test(l)));
+});
+
+test('CK-4: dedupe keeps the referenced skill and deletes the versions and then the others', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3'] };
+  const res = await run(plat, REPO, 'live', DEDUPE);
+  assert.equal(res.code, 0);
+  assert.ok(res.lines.includes('kept skill_dup_1 for alpha (1 version)'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('deleted skill_dup_2'));
+  assert.ok(res.lines.includes('deleted skill_dup_3'));
+  const calls = plat.state.calls;
+  assert.ok(calls.indexOf('DELETE /v1/skills/skill_dup_2/versions/v2') < calls.indexOf('DELETE /v1/skills/skill_dup_2'));
+  // the last version is never deleted on its own; a one-version skill goes with a single skill delete
+  assert.ok(!calls.includes('DELETE /v1/skills/skill_dup_2/versions/v3'));
+  assert.ok(calls.includes('DELETE /v1/skills/skill_dup_3'));
+  assert.ok(!calls.some((c) => c.startsWith('DELETE /v1/skills/skill_dup_3/versions')));
+  assert.ok(!calls.some((c) => c.startsWith('DELETE') && c.includes('skill_dup_1')));
+  assert.deepEqual(plat.state.skills.map((x) => x.id).sort(), ['skill_dup_1', 'skill_seed_b']);
+});
+
+test('CK-4: a paginated versions list is read to the end before the deletes', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3', 'v4', 'v5'] };
+  await run(plat, REPO, 'live', DEDUPE);
+  assert.ok(!plat.state.calls.includes('DELETE /v1/skills/skill_dup_2/versions/v5'));
+  for (const v of ['v1', 'v2', 'v3', 'v4']) assert.ok(plat.state.calls.includes('DELETE /v1/skills/skill_dup_2/versions/' + v), v);
+});
+
+test('CK-4: with no skill referenced dedupe keeps the newest by updated_at, then created_at', () => {
+  const skills = [
+    { id: 'a', display_name: 'x', updated_at: '2026-02-01', created_at: '2026-09-01' },
+    { id: 'b', display_name: 'x', updated_at: '2026-04-01', created_at: '2026-01-01' },
+    { id: 'c', display_name: 'x', updated_at: '2026-03-01', created_at: '2026-05-01' },
+  ];
+  assert.deepEqual(sync.planDedupe({ skills, agents: [], names: ['x'] }), [{ name: 'x', keep: 'b', remove: ['a', 'c'] }]);
+  const tie = skills.map((x) => ({ ...x, updated_at: 't' }));
+  assert.equal(sync.planDedupe({ skills: tie, agents: [], names: ['x'] })[0].keep, 'a');
+});
+
+test('CK-4: a duplicate display name outside the preset is left alone', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.skills.push(dupSkill('other', 'skill_o1', 'a'), dupSkill('other', 'skill_o2', 'b'));
+  await run(plat, REPO, 'live', DEDUPE);
+  assert.ok(!plat.state.calls.some((c) => c.includes('skill_o')), plat.state.calls.join('\n'));
+  assert.ok(plat.state.skills.some((x) => x.id === 'skill_o1') && plat.state.skills.some((x) => x.id === 'skill_o2'));
+});
+
+test('CK-4: a skill referenced by a non-prefixed or an archived agent is never deleted', async () => {
+  const plat = fakePlatform();
+  plat.state.skills.push(dupSkill('alpha', 'skill_dup_1', '2026-02-01'), dupSkill('alpha', 'skill_dup_2', '2026-03-01'), dupSkill('alpha', 'skill_dup_3', '2026-04-01'));
+  plat.state.agents.push(
+    demoAgent('skill_dup_1', { id: 'agent_a', name: 'my-own-agent' }),
+    demoAgent('skill_dup_2', { id: 'agent_b', name: 'agents-old', archived_at: '2026-05-01T00:00:00Z' }),
+  );
+  await assert.rejects(run(plat, REPO, 'live', DEDUPE), /skill_dup_1[\s\S]*my-own-agent[\s\S]*skill_dup_2[\s\S]*agents-old/);
+  assert.deepEqual(writes(plat), []);
+  const one = fakePlatform();
+  one.state.skills.push(dupSkill('alpha', 'skill_dup_1', '2026-02-01'), dupSkill('alpha', 'skill_dup_3', '2026-04-01'), seededSkill('beta', 'skill_seed_b'));
+  one.state.agents.push(demoAgent('skill_dup_1', { id: 'agent_a', name: 'my-own-agent' }));
+  await run(one, REPO, 'live', DEDUPE);
+  assert.deepEqual(deletes(one).filter((c) => c.includes('skill_dup_1')), []);
+  assert.ok(deletes(one).includes('DELETE /v1/skills/skill_dup_3'));
+  const arch = fakePlatform();
+  arch.state.skills.push(dupSkill('alpha', 'skill_dup_2', '2026-03-01'), dupSkill('alpha', 'skill_dup_3', '2026-04-01'), seededSkill('beta', 'skill_seed_b'));
+  arch.state.agents.push(demoAgent('skill_dup_2', { id: 'agent_b', name: 'agents-old', archived_at: '2026-05-01T00:00:00Z' }));
+  await run(arch, REPO, 'live', DEDUPE);
+  assert.deepEqual(deletes(arch).filter((c) => c.includes('skill_dup_2')), []);
+});
+
+test('CK-4: two referenced duplicates fail before any write, naming the group, ids and agents', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.agents.push(demoAgent('skill_dup_2', { id: 'agent_y', name: 'agents-quick' }));
+  await assert.rejects(run(plat, REPO, 'live', DEDUPE), (err) => {
+    assert.match(err.message, /alpha/);
+    assert.match(err.message, /skill_dup_1[^;]*agents-demo/);
+    assert.match(err.message, /skill_dup_2[^;]*agents-quick/);
+    assert.match(err.message, /repoint them first/);
+    return true;
+  });
+  assert.deepEqual(writes(plat), []);
+});
+
+test('CK-4: a failing skill delete midway stops, logs the earlier deletions and names the half-deleted skill', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.failDelete = ['skill_dup_3'];
+  const lines = [];
+  const client = createPlatformClient({ apiKey: 'k', apiUrl: 'http://x', fetchImpl: plat.fetchImpl, sleep: async () => {} });
+  await assert.rejects(main({ client, io: fakeIo(REPO), env: { ANTHROPIC_API_KEY: 'k', ...DEDUPE }, settings: { ...settings, mode: 'live' }, log: (l) => lines.push(l) }), /cannot delete/);
+  assert.ok(lines.includes('deleted skill_dup_2'), lines.join('\n'));
+  assert.ok(!lines.includes('deleted skill_dup_3'));
+  assert.ok(lines.some((l) => /skill_dup_3: nothing was deleted/.test(l)), lines.join('\n'));
+  assert.ok(!plat.state.calls.includes('POST /v1/agents'));
+});
+
+test('CK-4: a kept skill without versions fails before any write and deletes nothing', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_1: [] };
+  await assert.rejects(run(plat, REPO, 'live', DEDUPE), /kept skill has no versions[\s\S]*skill_dup_1/);
+  assert.deepEqual(writes(plat), []);
+});
+
+test('CK-4: the agent list asks for archived agents only when dedupe is set', async () => {
+  const withDedupe = fakePlatform();
+  seedDuplicates(withDedupe);
+  await run(withDedupe, REPO, 'live', { ...DEDUPE, SYNC_READ_ONLY: 'true' });
+  const agentGets = (plat) => plat.state.requests.filter((r) => r.method === 'GET' && new URL(r.url).pathname === '/v1/agents');
+  assert.ok(agentGets(withDedupe).length > 0);
+  assert.ok(agentGets(withDedupe).every((r) => new URL(r.url).searchParams.get('include_archived') === 'true'));
+  const without = fakePlatform();
+  seedFirstRun(without);
+  await run(without, REPO, 'live', { SYNC_READ_ONLY: 'true' });
+  assert.ok(agentGets(without).every((r) => !new URL(r.url).searchParams.has('include_archived')));
+});
+
+test('CK-4: a failure after some versions names the versions already deleted', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3'] };
+  plat.state.failDelete = ['skill_dup_2'];
+  const lines = [];
+  const client = createPlatformClient({ apiKey: 'k', apiUrl: 'http://x', fetchImpl: plat.fetchImpl, sleep: async () => {} });
+  await assert.rejects(main({ client, io: fakeIo(REPO), env: { ANTHROPIC_API_KEY: 'k', ...DEDUPE }, settings: { ...settings, mode: 'live' }, log: (l) => lines.push(l) }), /cannot delete/);
+  assert.ok(lines.some((l) => /skill_dup_2 may be half-deleted: versions already deleted: v1, v2$/.test(l)), lines.join('\n'));
+});
+
+test('CK-4: a skill without versions is flagged and not deleted', async () => {
+  const plat = fakePlatform();
+  seedDuplicates(plat);
+  plat.state.versions = { skill_dup_2: [] };
+  const res = await run(plat, REPO, 'live', DEDUPE).catch((err) => ({ lines: [], error: err }));
+  assert.ok(!plat.state.calls.includes('DELETE /v1/skills/skill_dup_2'));
+  assert.ok(plat.state.skills.some((x) => x.id === 'skill_dup_2'));
+  assert.ok(res.error || res.lines.some((l) => /skill_dup_2 has no versions/.test(l)));
+});
+
+test('CK-4: without the dedupe input nothing is deleted, also on a read-only run', async () => {
+  const plat = fakePlatform();
+  seedFirstRun(plat);
+  const res = await run(plat, REPO, 'live', { SYNC_READ_ONLY: 'true' });
+  assert.equal(res.code, 0);
+  assert.ok(!plat.state.calls.some((c) => c.startsWith('DELETE')));
 });
 
 test('CK-5: the log lists each custom skill and an environment drift names its field', async () => {

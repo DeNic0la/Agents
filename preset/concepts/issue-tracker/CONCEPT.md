@@ -49,7 +49,17 @@ Applies to every agent, in any tool, that reads from or writes to an issue track
 6. **Use the tracker's text format.** GitLab renders Markdown. Jira doesn't: REST API v2 and jira-cli take wiki markup, while REST API v3 and `acli` take Atlassian Document Format (ADF) or plain text. Convert headings, lists, code and links; never post raw Markdown to Jira.
 7. **No duplicates.** Before creating an issue, search for an open one with the same title or purpose, especially when retrying a call that failed. Update it or link to it instead.
 8. **Read back.** After each write, read the result: the issue or comment exists, the labels and status are what you set, and a link points the right way. Report the issue reference and URL.
-9. **Reference issues from git** the way the guide says. GitLab closes an issue from `Closes #123` in a merge request description or a commit on the default branch. Jira links branches, commits and merge requests whose name or message contains the key, when the integration is set up.
+9. **Lead with what the user must do.** When an issue, pull or merge request, or comment waits on the user, open it with a block they take in at a glance:
+
+   ```
+   > **Needs from you:** <kind> - <the ask in one sentence>
+   > **Options:** <option> (<what happens>) · <option> (<what happens>)
+   > **Recommended:** <option>, because <reason>
+   > **How to answer:** <the exact step: a comment, a label, a merge, a setting>
+   ```
+
+   The kind is `Only your approval`, `A decision`, `Your answers` or `An action only you can do`. For approval only, leave out Options. Put the block at the top of a description you wrote; elsewhere, start your comment with it. Keep it current while the ask changes, and once it's answered, replace it with `Nothing needed from you`.
+10. **Reference issues from git** the way the guide says. GitLab closes an issue from `Closes #123` in a merge request description or a commit on the default branch. Jira links branches, commits and merge requests whose name or message contains the key, when the integration is set up.
 
 ## Supporting files
 

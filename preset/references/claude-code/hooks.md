@@ -30,7 +30,7 @@ Source: [Hooks reference › Hook handler fields](https://code.claude.com/docs/e
 - Exit 0: no objection (does not approve a `PreToolUse` call; normal permission flow applies). Stdout added to context for `UserPromptSubmit`, `UserPromptExpansion`, `SessionStart`, `PostModelSwitch`.
 - Exit 2: block; stderr is the reason. Blockable: `PreToolUse`, `UserPromptSubmit`, `UserPromptExpansion`, `Stop`, `SubagentStop`, `TeammateIdle`, `TaskCreated`, `TaskCompleted`, `ConfigChange`, `PostToolBatch`, `PreCompact`, `PreModelSwitch`, `Elicitation`, `ElicitationResult`, `WorktreeCreate/Remove` (any non-zero fails). Not blockable: `PermissionRequest` (use `decision` object), `PostToolUse` (stderr to Claude), `Notification` (ignored), `SessionStart` (stderr to user).
 - Other codes (e.g. 1): non-blocking error, action proceeds, unless `onFailure: "block"`. Use `exit 2` for enforcement.
-- Structured: exit 0 and print one JSON object. Universal: `continue`, `stopReason`, `systemMessage`. `PreToolUse`: `hookSpecificOutput.permissionDecision` (`allow`/`deny`/`ask`/`defer`), `permissionDecisionReason`, `updatedInput`. `PostToolUse`/`SessionStart`: `additionalContext`. `Stop`/`SubagentStop`/`UserPromptSubmit`/`PostToolUse`: top-level `"decision": "block"` + `reason`.
+- Structured: exit 0 and print one JSON object. Universal: `continue`, `stopReason`, `systemMessage`. `PreToolUse`: `hookSpecificOutput.permissionDecision` (`allow`/`deny`/`ask`/`defer`), `permissionDecisionReason`, `updatedInput`, `additionalContext` (alone, it decides nothing and arrives next to the tool result). `PostToolUse`/`SessionStart`: `additionalContext`. `Stop`/`SubagentStop`/`UserPromptSubmit`/`PostToolUse`: top-level `"decision": "block"` + `reason`.
 - A hook `"deny"` holds in every permission mode, including `bypassPermissions`; a hook `"allow"` cannot override settings deny rules.
 Source: [Hooks reference › Exit code 2 behavior per event](https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event)
 
@@ -45,7 +45,7 @@ Source: [Hooks reference › Exit code 2 behavior per event](https://code.claude
 - Match `Bash|PowerShell` for shell-command guards: on Windows without Git Bash the Bash tool is not registered, so a `Bash`-only matcher never fires.
 - Git Bash may source your profile (e.g. `BASH_ENV`); profile output on stdout corrupts hook JSON.
 - WSL: the notification example needs `powershell.exe` on `PATH` via Windows interop.
-- In this preset: hook scripts live in `preset/hooks/` and install to `~/.agents/hooks/`; Claude Code on Windows runs shell-form hooks through Git Bash, so write POSIX sh/bash, normalize `\` to `/` in paths, and register per tool (Claude: `settings.json`). Prefer exec form or quoted `"$HOME/.agents/hooks/x.sh"` paths.
+- In this preset: hook scripts live in `tools/claude/hooks/` and install to `~/.claude/hooks/`; Claude Code on Windows runs shell-form hooks through Git Bash, so write POSIX sh/bash, normalize `\` to `/` in paths, and register per tool (Claude: `settings.json`). Prefer exec form or quoted `"$HOME/.claude/hooks/x.sh"` paths.
 Source: [Hooks reference › Exec form and shell form](https://code.claude.com/docs/en/hooks#exec-form-and-shell-form), [› Failed hooks on Windows without Git Bash](https://code.claude.com/docs/en/hooks#failed-hooks-on-windows-without-git-bash), [› Windows PowerShell tool](https://code.claude.com/docs/en/hooks#windows-powershell-tool), [› PowerShell](https://code.claude.com/docs/en/hooks#powershell)
 
 ## Limitations

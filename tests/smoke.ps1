@@ -746,7 +746,9 @@ function Test-Install([string]$Mode) {
     Remove-Item -LiteralPath "$repoCopy\preset\agents\$agent.md"
     $index = "$repoCopy\preset\concepts\INDEX.md"
     [System.IO.File]::AppendAllText($index, "changed`n")
+    New-Item -ItemType Directory -Force -Path "$homeDir\.agents\hooks" | Out-Null   # left by an install from before decision 0009
     Test-That 'install after preset changes succeeds' (Invoke-Install $repoCopy $homeDir)
+    Test-That 'an empty hooks folder from an older install is removed' (Test-Gone "$homeDir\.agents\hooks")
     Test-That 'install after preset changes moves nothing aside' (Test-NoBackup)
     Test-That 'deleted subagent is removed for Claude' (Test-Gone "$homeDir\.claude\agents\$agent.md")
     Test-That 'deleted subagent is removed for Copilot' (Test-Gone "$homeDir\.copilot\agents\$agent.agent.md")

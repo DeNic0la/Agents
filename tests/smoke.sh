@@ -71,11 +71,13 @@ check "second install reports only ok" all_ok
 agent="$(basename "$(printf '%s\n' "$TMP"/repo/preset/agents/*.md | head -1)" .md)"
 rm "$TMP/repo/preset/agents/$agent.md"
 echo "changed" >> "$TMP/repo/preset/concepts/INDEX.md"
+mkdir -p "$HOME/.agents/hooks"   # what an install from before decision 0009 left
 check "install after preset changes succeeds" run_install
 check "install after preset changes moves nothing aside" no_line '^backup'
 check "deleted subagent is removed for Claude" gone "$HOME/.claude/agents/$agent.md"
 check "deleted subagent is removed for Copilot" gone "$HOME/.copilot/agents/$agent.agent.md"
 check "deleted subagent is removed for Codex" gone "$HOME/.codex/agents/$agent.toml"
+check "an empty hooks folder from an older install is removed" gone "$HOME/.agents/hooks"
 check "changed file is current" cmp -s "$TMP/repo/preset/concepts/INDEX.md" "$HOME/.agents/concepts/INDEX.md"
 
 echo "== environment"
@@ -194,6 +196,51 @@ EOF
 check "agents check runs with a bad recipe" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
 check "agents check names the recipe without output: specifics" grep -qE "agents/recipes/smoke-bad.md.*output: specifics" "$TMP/out"
 rm "$TMP/repo/preset/agents/recipes/smoke-bad.md"
+# The environment's settings (a fixture without skillOverrides) lack the default settings' name-only entries.
+check "agents check runs with an environment lacking name-only entries" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check fails once when an environment has no skillOverrides block" test "$(grep -c "tools/environments/smoke/claude/settings.json has no skillOverrides block" "$TMP/out")" = 1
+# A minified file with one explicit value that differs from the default settings.
+put "$TMP/repo/tools/environments/smoke-min/claude/settings.json" <<< '{"skillOverrides":{"agents-md-improver":"off"},"x":1}'
+check "agents check runs with a minified environment file" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check reads a minified file and compares values" grep -qE "^error: skill agents-md-improver has different skillOverrides values: name-only in tools/claude/settings.json.*off in tools/environments/smoke-min/claude/settings.json" "$TMP/out"
+rm -r "$TMP/repo/tools/environments/smoke-min"
+# A skill that is name-only in one settings file but has no entry in another.
+put "$TMP/repo/tools/environments/smoke-gap/claude/settings.json" <<< '{"skillOverrides":{"x-other":"off"},"x":1}'
+check "agents check runs with an environment missing a skill's entry" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check flags a skill that is name-only in one settings file and missing in another" grep -qE "^error: skill agents-md-improver has different skillOverrides values: name-only in tools/claude/settings.json.*missing in tools/environments/smoke-gap/claude/settings.json" "$TMP/out"
+rm -r "$TMP/repo/tools/environments/smoke-gap"
+check "agents check warns above the listing ceiling" eval 'AGENTS_LISTING_CEILING=100 agents_in "$proj" check; grep -qE "^warning: the Codex and Copilot listing is [0-9]+ characters, over the ceiling of 100 .*longest: " "$TMP/out"'
+
+# Co-change rules on committed work: bin/agents changes in a commit on a branch, without README.md.
+cc="$TMP/cochange"
+cp -r "$TMP/repo" "$cc"
+git -C "$cc" init -q -b main
+git -C "$cc" add -A
+commit_in "$cc" base
+git -C "$cc" checkout -q -b topic
+echo "# touched" >> "$cc/bin/agents"
+commit_in "$cc" "change agents" -a
+check_cc() { (cd "$cc" && bash bin/agents check "$@") > "$TMP/out" 2>&1 || true; }
+check_cc
+check "agents check stays silent about a committed change without --base" no_line "^warning: bin/agents changed but README.md didn't"
+check_cc --base main
+check "agents check --base warns about a committed change without README.md" grep -q "^warning: bin/agents changed but README.md didn't" "$TMP/out"
+check_cc --base topic
+check "agents check --base warns about nothing on a branch with no changes" no_line "^warning: .* changed but"
+check_cc --base main
+echo "# more" >> "$cc/README.md"
+check_cc --base main
+check "agents check --base combines committed and uncommitted files" no_line "^warning: bin/agents changed but README.md didn't"
+check "agents check --base still sees the committed file's other missing doc" grep -q "^warning: bin/agents changed but REQUIREMENTS.md didn't" "$TMP/out"
+git -C "$cc" checkout -q README.md
+git -C "$cc" checkout -q -b renamed main
+git -C "$cc" mv install.ps1 install-renamed.ps1
+commit_in "$cc" "rename common" -a
+check_cc --base main
+check "agents check --base counts a renamed install.ps1" grep -q "^warning: install.ps1 changed but lib/common.sh didn't" "$TMP/out"
+git -C "$cc" checkout -q topic
+check_cc --base no-such-ref
+check "agents check --base names an unknown ref once" test "$(grep -c "unknown ref" "$TMP/out")" = 1
 
 # The old list of checkouts, a file called projects, becomes checkouts.
 checkouts="$HOME/.agents/local/checkouts"

@@ -12,6 +12,7 @@ class Plan {
     this.add = [];
     this.remove = [];
     this.say = []; // lines of the one comment this run posts
+    this.ask = null; // what the owner must do, shown as the block that opens that comment (ask.js)
     this.notes = []; // why nothing started; shown in dry runs only
     this.record = {}; // hidden marker data; null deletes a key
     this.start = null; // { role, limitUsd }
@@ -48,6 +49,11 @@ class Plan {
     this.record.state = state;
   }
 
+  // The comment waits on the owner: it opens with the "Needs from you" block.
+  needs(ask) {
+    this.ask = ask;
+  }
+
   remember(data) {
     Object.assign(this.record, data);
   }
@@ -59,7 +65,7 @@ class Plan {
   // What a dry run reports: everything but the record, which only a live run writes.
   get visible() {
     // `close` only when set, so earlier dry-run hashes stay valid.
-    return { add: this.add, remove: this.remove, say: this.say, start: this.start, notes: this.notes, ...(this.close ? { close: this.close } : {}) };
+    return { add: this.add, remove: this.remove, say: this.say, start: this.start, notes: this.notes, ...(this.ask ? { ask: this.ask } : {}), ...(this.close ? { close: this.close } : {}) };
   }
 }
 

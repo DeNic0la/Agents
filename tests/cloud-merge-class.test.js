@@ -28,8 +28,13 @@ test('human paths', () => {
     'cloud/settings.json', 'preset/AGENTS.md', 'preset/concepts/a/CONCEPT.md', 'AGENTS.md', 'CLAUDE.md',
     'docs/development-workflow.md', 'docs/specs/cloud-development-workflow.md',
     'docs/specs/cloud-development-workflow-build.md', 'docs/decisions/0008-cloud-development-on-github-issues.md',
-    'docs/vision.md', 'docs/model.md', 'preset/hooks/x.json', 'tools/claude/hooks/a.js',
+    'docs/vision.md', 'docs/model.md', 'tools/codex/hooks/guard.js', 'tools/claude/hooks/a.js',
   ]) assert.equal(cls([f(p)]), 'merge:human', p);
+});
+
+test('generic hooks rule: a hooks folder segment outside the human dirs', () => {
+  assert.equal(cls([f('docs/hooks/x.md')]), 'merge:human', 'docs/hooks/x.md');
+  assert.equal(cls([f('preset/skills/x/hooks/y.js')]), 'merge:human', 'preset/skills/x/hooks/y.js');
 });
 
 test('executables', () => {

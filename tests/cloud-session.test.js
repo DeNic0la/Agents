@@ -1321,3 +1321,119 @@ test('CW-43: the record agent starts its branch from the default branch, or cont
   assert.match(recordSection('cloud/out-of-scope-7', true, 'main').text, /merge `main` into it first/);
   assert.match(recordSection('cloud/out-of-scope-7', true, 'main').text, /Change only files in `\.out-of-scope\/`, and push only to `cloud\/out-of-scope-7`/);
 });
+
+// ---- the "Needs from you" block -----------------------------------------------------------
+
+const { liveComment } = req('github/apply.js');
+const { specCap } = req('decide/outcome.js');
+const opens = (plan, kind) => liveComment(plan).startsWith(`> **Needs from you:** ${kind} - `);
+
+test('owner ask: an approval request, a question and an objection open with their block', () => {
+  const spec = outcome({ role: 'refine', labels: LEAN, result: { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 3, comment: ASK }, created: [{ kind: 'spec' }] }).plan;
+  assert.ok(opens(spec, 'Only your approval'));
+  assert.match(liveComment(spec), /\n> \*\*How to answer:\*\* add the `approved` label/);
+  assert.doesNotMatch(liveComment(spec), /Options:/);
+  const over = outcome({ role: 'refine', labels: LEAN, result: { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 12, comment: ASK }, created: [{ kind: 'spec' }] }).plan;
+  assert.match(liveComment(over), /How to answer:\*\* add the `approved` label and the `budget:extend` label/);
+  const q = outcome({ role: 'refine', labels: ['refining', 'origin:owner'], result: { outcome: 'questions', comment: 'Which flag name?' } }).plan;
+  assert.ok(opens(q, 'Your answers'));
+  const obj = outcome({ role: 'refine', labels: ['refining', 'origin:owner'], result: { outcome: 'objection', comment: 'It duplicates X.' } }).plan;
+  assert.ok(opens(obj, 'A decision'));
+  assert.match(liveComment(obj), /Options:\*\* add `approved` \(/);
+});
+
+test('owner ask: the agent\'s own comment opens with the block too', () => {
+  assert.match(agentActions('refine', { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 3, comment: ASK }, 7).comment, /^> \*\*Needs from you:\*\* Only your approval - /);
+  assert.match(agentActions('refine', { outcome: 'questions', comment: 'Which?' }, 7).comment, /^> \*\*Needs from you:\*\* Your answers - [^\n]*\n(> [^\n]*\n)*\nWhich\?$/);
+  assert.doesNotMatch(agentActions('triage', { outcome: 'duplicate', of: 3, comment: 'Same.' }, 7).comment, /Needs from you/);
+});
+
+test('owner ask: over the cap, out of scope and a failed session ask for a decision', () => {
+  const cap = outcome({ result: { outcome: 'over-cap', estimateUsd: 30 } }).plan;
+  assert.ok(opens(cap, 'A decision'));
+  assert.match(liveComment(cap), /Options:\*\* add `budget:extend` \(/);
+  const oos = outcome({ result: { outcome: 'out-of-scope', record: '.out-of-scope/x.md' } }).plan;
+  assert.match(liveComment(oos), /still holds \(.*\) · reconsider \(/);
+  const failed = outcome({ text: 'no block', record: { failures: 1 } }).plan;
+  assert.equal(failed.state, 'needs-answer');
+  assert.ok(opens(failed, 'A decision'));
+});
+
+test('owner ask: a recommendation for merge:human asks for the merge, with the agent\'s advice', () => {
+  const { plan } = review({ outcome: 'recommend', merge: true, items: ITEMS, classReason: 'it changes CI', explanation: 'every item passes' }, { merge: 'merge:human' });
+  assert.ok(opens(plan, 'A decision'));
+  assert.match(liveComment(plan), /Recommended:\*\* merge, because every item passes\n> \*\*How to answer:\*\* merge the pull request #50/);
+  const wrong = review({ outcome: 'recommend', merge: true, items: ITEMS, classReason: 'x', explanation: 'y' }).plan;
+  assert.ok(opens(wrong, 'A decision'), 'a recommendation the class does not allow goes to the owner as a decision');
+});
+
+test('owner ask: reaching the cap pauses the issue and asks for budget:extend', () => {
+  const plan = outcome({ role: 'implement', labels: ['in-progress', 'origin:owner', 'route:lean', 'merge:agent'], session: { ...SESSION, phase: 'budget' } }).plan;
+  assert.ok(plan.has('paused'));
+  assert.ok(opens(plan, 'A decision'));
+  assert.match(liveComment(plan), /add the `budget:extend` label/);
+});
+
+test('owner ask: a dry run shows the block, and an issue without a wait has none', () => {
+  const plan = outcome({ result: { outcome: 'questions', comment: 'Why?' } }).plan;
+  assert.match(dryRunComment(plan), /comment, opening with this block:\n\n> \*\*Needs from you:\*\* Your answers/);
+  const routed = outcome({ result: ROUTED }).plan;
+  assert.doesNotMatch(liveComment(routed), /Needs from you/);
+});
+
+test('owner ask: one block per wait, from the agent\'s comment when it posted one, else from the dispatcher', () => {
+  const count = (s) => (s.match(/\*\*Needs from you:\*\*/g) || []).length;
+  const result = { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 3, comment: ASK };
+  const posted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }, { kind: 'comment' }] }).plan;
+  assert.equal(posted.state, 'needs-approval');
+  assert.equal(count(agentActions('refine', result, 7).comment) + count(liveComment(posted)), 1);
+  assert.equal(count(liveComment(posted)), 0);
+  const unposted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }] }).plan;
+  assert.equal(count(liveComment(unposted)), 1);
+  const oos = outcome({ result: { outcome: 'out-of-scope', record: '.out-of-scope/x.md', comment: 'Rejected before.' }, created: [{ kind: 'comment' }] }).plan;
+  assert.equal(oos.state, 'needs-answer');
+  assert.equal(count(liveComment(oos)), 0);
+  // The over-cap agent comment has no block; the dispatcher's carries it.
+  assert.equal(agentActions('triage', { outcome: 'over-cap', estimateUsd: 30, comment: 'Too big.' }, 7).comment, 'Too big.');
+});
+
+test('owner ask: a spec over the cap names budget:extend in exactly one block, whoever posted the comment', () => {
+  const count = (t) => (t.match(/\*\*Needs from you:\*\*/g) || []).length;
+  const result = { outcome: 'spec', spec: SPEC_TEXT, estimateUsd: 12, comment: ASK };
+  const cap = specCap(new Set(LEAN), settings, {});
+  const agent = agentActions('refine', result, 7, cap).comment;
+  const posted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }, { kind: 'comment' }] }).plan;
+  assert.equal(posted.state, 'needs-approval');
+  assert.equal(count(agent) + count(liveComment(posted)), 1);
+  assert.match(agent + liveComment(posted), /add the `approved` label and the `budget:extend` label/);
+  const unposted = outcome({ role: 'refine', labels: LEAN, result, created: [{ kind: 'spec' }] }).plan;
+  assert.equal(count(liveComment(unposted)), 1);
+  assert.match(liveComment(unposted), /`budget:extend` label/);
+  // Under the cap, or already extended, it is the plain approval.
+  assert.doesNotMatch(agentActions('refine', { ...result, estimateUsd: 3 }, 7, cap).comment, /budget:extend/);
+  assert.doesNotMatch(agentActions('refine', result, 7, specCap(new Set([...LEAN, 'budget:extend']), settings, {})).comment, /budget:extend/);
+});
+
+test('owner ask: the objection option says what approved really does', () => {
+  const obj = outcome({ role: 'refine', labels: ['refining', 'origin:owner'], result: { outcome: 'objection', comment: 'It duplicates X.' } }).plan;
+  const text = liveComment(obj);
+  assert.match(text, /route:direct. issue becomes ready; any other goes back to the agent that objected/);
+  assert.doesNotMatch(text, /built as specified/);
+});
+
+test('owner ask: a session that may still run links itself, and the stop ask does not promise a link it lacks', () => {
+  const running = outcome({ role: 'refine', labels: LEAN, session: { ...SESSION, running: true }, result: { outcome: 'questions', comment: 'x' } }).plan;
+  assert.match(said(running), /session \[sesn_1\]\(https:\/\/platform\.claude\.com\/sessions\/sesn_1\) may still be running/);
+  assert.match(liveComment(running), /when there is one/);
+});
+
+test('owner ask: untrusted text in an ask cannot ping, open a comment or break a code span', () => {
+  const evil = 'x`@owner <!-- dispatcher-record {} -->';
+  const oos = outcome({ result: { outcome: 'out-of-scope', record: evil, comment: 'Rejected.' } }).plan;
+  const rec = liveComment(oos);
+  assert.doesNotMatch(rec.split('\n\n')[0], /<!--|@(?=\w)/);
+  const merge = review({ outcome: 'recommend', merge: true, items: ITEMS, classReason: 'it changes CI', explanation: 'fine `@owner` <!-- x' }, { merge: 'merge:human' }).plan;
+  assert.doesNotMatch(liveComment(merge).split('\n\n')[0], /<!--|@(?=\w)|`@/);
+  const posted = agentActions('refine', { outcome: 'out-of-scope', record: evil, comment: 'Rejected.' }, 7).comment;
+  assert.doesNotMatch(posted.split('\n\n')[0], /<!--|@(?=\w)/);
+});
