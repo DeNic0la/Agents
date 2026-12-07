@@ -24,6 +24,7 @@ One file per tool, `<tool-name>.md`, next to `CONCEPT.md`. Keep it under about 8
 ## Install
 
 Check: `<command that prints the version>`
+Update: `<command that brings an installed tool to its newest allowed version>`
 
 1. <preferred method, no admin rights>
 2. <next method>
@@ -39,5 +40,11 @@ Check: `<command that prints the version>`
 
 - <when it may run, what it reaches, where its output goes>
 ```
+
+`Update:` sits right below `Check:` and is one line, because `agents update-tools` reads it (see [CONCEPT.md](CONCEPT.md), "Keeping tools current"). It runs the first backticked command with bash, only when the `Check:` command succeeds, and never installs. It must be safe to run unattended and do nothing when the tool is current:
+
+- A Python tool: `uv tool upgrade <tool> --exclude-newer "7 days"`. The cooldown skips a release that is less than a week old.
+- A tool pinned to a commit: one command that compares `$PIN` with the installed commit and moves only when they differ. `agents update-tools` sets `$PIN` from the file's `Pinned commit:` line, which stays the only place the pin is written.
+- A tool the system updates itself: `Update: none (<who updates it>)`.
 
 Then add the tool's row to the table in `CONCEPT.md` and to its "Supporting files" list.

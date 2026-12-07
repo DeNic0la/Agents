@@ -1,6 +1,8 @@
 # 0010 Third-party skill toolkits are pinned external tools
 
 - **Status:** accepted, built (the `visualize` skill)
+- **Amended:** the skill changed from user-invoked to agent-invoked in #64 (see the first bullet of the decision).
+- **Superseded in part by [0011](0011-external-tools-update-themselves.md):** "taken only when the user asks" and "Updating is manual on purpose".
 
 ## Context
 
@@ -16,7 +18,7 @@ The preset's rules don't fit such a project as it is:
 
 - **The skill is ours, the toolkit is an external tool.** `preset/skills/visualize/` is a short, global skill written for this preset. It started as user-invoked; it is now agent-invoked, so agents use it when the user asks for a visualization and offer it for mechanisms too complex for text, but not for results headed to a tracker, a wiki, a chat or a mail. It sends the agent to the toolkit's own `SKILL.md` for the pipeline and lists only where this setup differs (model tiers for the verifiers, a yes before the voice model download, lessons outside every repository, publishing only on request and never for confidential topics). Where the two disagree, the preset skill wins.
 - **The toolkit follows the external-tools concept.** `preset/concepts/external-tools/visualize.md` says how to install it: a partial, sparse clone into `~/.agents/tools/visualize` without the gallery, media and voice tracks (about 6.5 MB), then `pnpm install --frozen-lockfile`, after the user's yes.
-- **One pin, bumped deliberately.** The audited commit is written once, in the tool file. A newer commit is taken only when the user asks, after reading the diff, running `agents audit` on it and checking the skill's overrides against the new pipeline.
+- **One pin, bumped deliberately.** The audited commit is written once, in the tool file. A newer commit is ~~taken only when the user asks~~ (superseded by 0011: a weekly watch opens an issue, the owner merges the bump), after reading the diff, running `agents audit` on it and checking the skill's overrides against the new pipeline.
 - **The installers don't change.** Nothing new is linked or copied; the toolkit lives outside the repo and is set up on first use.
 
 ## Rejected
@@ -29,4 +31,4 @@ The preset's rules don't fit such a project as it is:
 
 - The next third-party skill that ships a code project follows the same pattern: a thin preset skill plus a tool file with a pinned clone.
 - A machine gets the toolkit only when the skill is first used there, after a yes.
-- Updating is manual on purpose; the skill's overrides are checked against each new version before the pin moves.
+- ~~Updating is manual on purpose;~~ (superseded by 0011: installed tools update themselves, and a pin moves only through a merged pull request) the skill's overrides are checked against each new version before the pin moves.

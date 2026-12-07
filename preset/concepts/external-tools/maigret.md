@@ -11,6 +11,7 @@ Collects a dossier on a person from a username alone: it checks thousands of sit
 ## Install
 
 Check: `maigret --version`
+Update: `uv tool upgrade maigret --exclude-newer "7 days"`
 
 Needs Python 3.10 or later (3.11 recommended); uv installs one if none is there.
 
