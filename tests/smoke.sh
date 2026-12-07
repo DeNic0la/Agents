@@ -775,8 +775,9 @@ check "an old toolkit installs with the lockfile" logged pnpm "install --frozen-
 check "update-tools updates visualize" grep -qx "updated visualize" "$TMP/out"
 rm -f "$STUBLOG"/*
 STUB_HEAD="$pin" update_tools
-check "a toolkit at the pin is left alone" not test -e "$STUBLOG/pnpm"
-check "a toolkit at the pin fetches nothing" not logged git "fetch"
+# Other tools (Slidev's pnpm workspace) may call the pnpm stub; only the toolkit's own calls count here.
+check "a toolkit at the pin is left alone" not logged pnpm "tools/visualize install"
+check "a toolkit at the pin fetches nothing" not logged git "tools/visualize fetch"
 
 # Fake tool files: installed, not installed, a failing update, none, the pin, and no network.
 mv "$tools_dir" "$TMP/real-external-tools"
