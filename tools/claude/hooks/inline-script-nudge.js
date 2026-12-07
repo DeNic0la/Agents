@@ -34,7 +34,7 @@ function shellWord(command, index) {
 
 // A heredoc fed to cat or tee: `cat > f <<'EOF'`, `tee -a f <<EOF`, `cat <<'EOF' > f`. The words before the
 // heredoc stay on one line; whether it writes a file is decided in fileWrites.
-const FILE_HEREDOC = new RegExp(String.raw`(?<![\w.-])(cat|tee)((?:[ \t]+[^\s<|;&]+)*?)[ \t]*<<-?\s*(['"]?)([A-Za-z_]\w*)\3([^\n]*)`, 'g');
+const FILE_HEREDOC = new RegExp(String.raw`(?<![\w.-])(cat|tee)((?:[ \t]+[^\s<|;&]+)*?)[ \t]*<<-?\s*(['"]?)([^\s'"<>|;&()]+)\3([^\n]*)`, 'g');
 
 const language = name => (name === 'node' ? 'node' : 'python');
 
@@ -68,10 +68,12 @@ function fileWrites(command) {
   const found = [];
   for (const m of command.matchAll(FILE_HEREDOC)) {
     const [, program, before, , delimiter, after] = m;
-    const redirect = /(?:^|\s)\d*>>?(?!&)\s*[^\s&]/;
+    // Writing to /dev/null is not writing a file.
+    const real = target => target && target !== '/dev/null';
+    const redirects = `${before} ${after}`.matchAll(/(?:^|\s)\d*>>?(?!&)\s*([^\s&]+)/g);
     const writes = program === 'tee'
-      ? before.split(/\s+/).some(word => word && !word.startsWith('-'))
-      : redirect.test(before) || redirect.test(` ${after}`);
+      ? before.split(/\s+/).some(word => real(word) && !word.startsWith('-'))
+      : [...redirects].some(r => real(r[1]));
     if (writes) found.push(measure(heredocBody(command, m.index + m[0].length - after.length, delimiter)));
   }
   return found;

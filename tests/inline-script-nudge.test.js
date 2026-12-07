@@ -101,6 +101,21 @@ test('a long heredoc that writes a file gets a nudge to use Write', () => {
   }
 });
 
+test('a file heredoc with a delimiter such as END-X or EOF.1 gets a nudge', () => {
+  for (const delimiter of ['END-X', 'EOF.1', '__DONE__'])
+    for (const quote of ['', "'", '"'])
+      assert.ok(nudge(`cat > f <<${quote}${delimiter}${quote}\n${text(8)}\n${delimiter}`), `${quote}${delimiter}`);
+});
+
+test('a heredoc to /dev/null is not a file write', () => {
+  for (const command of [
+    `cat <<EOF >/dev/null\n${text(8)}\nEOF`,
+    `cat > /dev/null <<'EOF'\n${text(8)}\nEOF`,
+    `tee /dev/null <<EOF\n${text(8)}\nEOF`,
+  ]) assert.equal(run(command), '', command);
+  assert.ok(nudge(`tee /dev/null f.txt <<EOF\n${text(8)}\nEOF`), 'tee with a real file too');
+});
+
 test('a file heredoc is long above 5 lines or 400 characters', () => {
   assert.ok(nudge(`cat > f <<'EOF'\n${text(6)}\nEOF`), '6 lines');
   assert.ok(nudge(`cat > f <<'EOF'\n${'x'.repeat(401)}\nEOF`), '401 characters');
