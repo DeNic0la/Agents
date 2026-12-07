@@ -1634,6 +1634,8 @@ cmd_update_tools() {
   local dir="$AGENTS_DIR/preset/concepts/external-tools" file kind value tool ck up pin out rc
   local -a files=("$dir"/*.md) tools=()
   local -A check=() update=() pins=()
+  # No tool files (an unmatched glob stays literal): awk would read stdin instead.
+  [ -e "${files[0]}" ] || { update_claude_plugins; return 0; }
   # Check:, Update: and Pinned commit: of every tool file, in one process.
   while IFS=$'\t' read -r file kind value; do
     tool="${file##*/}"; tool="${tool%.md}"
@@ -1668,6 +1670,10 @@ cmd_update_tools() {
     esac
     if ! bash -c "$ck" >/dev/null 2>&1; then echo "skipped $tool: not installed"; continue; fi
     pin="${pins[$tool]:-}"
+    case "$up" in
+      *'$PIN'*|*'${PIN}'*)
+        if [ -z "$pin" ]; then echo "warning: $tool update needs its Pinned commit: line, which is missing"; continue; fi ;;
+    esac
     if out="$(PIN="$pin" bash -c "$up" 2>&1)"; then rc=0; else rc=$?; fi
     if [ "$rc" -eq 0 ]; then
       echo "updated $tool"

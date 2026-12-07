@@ -75,7 +75,11 @@ const textfoldRef = (settings) => {
 // Changed files under the paths that matter, capped.
 function relevantFiles(files, paths) {
   const hit = files.map((f) => f.filename).filter((n) => paths.some((p) => (p.endsWith('/') ? n.startsWith(p) : n === p)));
-  return { shown: hit.slice(0, MAX_FILES), more: Math.max(0, hit.length - MAX_FILES), total: hit.length };
+  // Upstream file names go into the issue body: show only plain paths (no backticks, links or
+  // mentions), and count the rest.
+  const plain = hit.filter((n) => /^[\w./-]+$/.test(n));
+  const shown = plain.slice(0, MAX_FILES);
+  return { shown, more: hit.length - shown.length, total: hit.length };
 }
 
 const issueTitle = (item, version) => `Bump the ${item.name} pin to ${version}`;

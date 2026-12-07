@@ -39,6 +39,14 @@ test('relevantFiles keeps files under the listed paths, folders by prefix, and c
   assert.equal(c.more, 5);
 });
 
+test('relevantFiles shows only plain paths and counts names with markdown or mentions', () => {
+  const files = ['scripts/ok-1.mjs', 'scripts/`x`.js', 'references/@someone.md', 'references/[a](b).md'].map((filename) => ({ filename }));
+  const r = w.relevantFiles(files, ['scripts/', 'references/']);
+  assert.deepEqual(r.shown, ['scripts/ok-1.mjs']);
+  assert.equal(r.more, 3);
+  assert.equal(r.total, 4);
+});
+
 // A fake client: `routes` maps "METHOD path" to a value or a function.
 function fake(routes) {
   const calls = [];
