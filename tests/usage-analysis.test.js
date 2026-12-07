@@ -101,7 +101,7 @@ test('without --skills, a repo checkout\'s .claude/skills read does not count, t
   try {
     const home = path.join(base, 'home');
     const cfg = path.join(home, '.claude');
-    for (const n of ['foo', 'bar']) fs.mkdirSync(path.join(cfg, 'skills', n), { recursive: true });
+    for (const n of ['foo', 'bar', 'baz', 'qux', 'brace', 'rel']) fs.mkdirSync(path.join(cfg, 'skills', n), { recursive: true });
     const proj = path.join(base, 'projects', 'p');
     fs.mkdirSync(proj, { recursive: true });
     const ts = new Date(Date.now() - 3600e3).toISOString();
@@ -109,13 +109,20 @@ test('without --skills, a repo checkout\'s .claude/skills read does not count, t
       type: 'assistant', uuid: id, timestamp: ts, requestId: id,
       message: { id, model: 'm', content: [{ type: 'tool_use', id: 't' + id, name: 'Read', input: { file_path: file } }], usage: { input_tokens: 1, output_tokens: 1 } },
     });
-    const lines = [read('a1', '/repo/.claude/skills/foo/SKILL.md'), read('a2', path.join(cfg, 'skills', 'bar', 'SKILL.md'))];
+    const bash = (id, command) => ({
+      type: 'assistant', uuid: id, timestamp: ts, requestId: id,
+      message: { id, model: 'm', content: [{ type: 'tool_use', id: 't' + id, name: 'Bash', input: { command } }], usage: { input_tokens: 1, output_tokens: 1 } },
+    });
+    const lines = [read('a1', '/repo/.claude/skills/foo/SKILL.md'), read('a2', path.join(cfg, 'skills', 'bar', 'SKILL.md')),
+      bash('a3', 'cat ~/.claude/skills/baz/SKILL.md'), bash('a4', 'head -5 $HOME/.claude/skills/qux/SKILL.md'),
+      bash('a5', 'cat ${HOME}/.claude/skills/brace/SKILL.md'), bash('a6', 'cat .claude/skills/rel/SKILL.md')];
     fs.writeFileSync(path.join(proj, 's.jsonl'), lines.map(l => JSON.stringify(l)).join('\n'));
     const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: cfg };
     const r = spawnSync(process.execPath, [script, '--dir', path.join(base, 'projects')], { encoding: 'utf8', env });
     assert.strictEqual(r.status, 0, r.stderr);
-    assert.match(r.stdout, /read only .*: bar\b/);
-    assert.doesNotMatch(r.stdout, /read only .*foo/);
+    const ro = (r.stdout.match(/read only [^\n]*/) || [''])[0];
+    for (const n of ['bar', 'baz', 'qux', 'brace']) assert.match(ro, new RegExp('\\b' + n + '\\b'), n + ' in: ' + ro);
+    for (const n of ['foo', 'rel']) assert.doesNotMatch(ro, new RegExp('\\b' + n + '\\b'), n);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
