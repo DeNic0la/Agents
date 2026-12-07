@@ -29,7 +29,7 @@ Write documentation a named reader can act on, accurate to the code as it is now
 2. **Pick the doc type.** README, API reference, runbook, architecture doc or onboarding guide. Read [references/doc-types.md](references/doc-types.md) for what each must contain.
 3. **Read what exists.** Find the docs around the topic and match their structure, terms (`GLOSSARY.md` if it exists) and tone. Extend an existing page rather than starting a parallel one.
 4. **Read the code you document.** Take examples from the real code and real commands, not from memory.
-5. **Write, most useful first.** Lead with what the reader needs to do or know. Show commands and code instead of describing them. Link to other docs instead of copying them.
+5. **Write, most useful first.** Lead with what the reader needs to do or know. Show commands and code instead of describing them. Link to other docs instead of copying them. A diagram that needs a rendered picture: the `diagrams` skill.
 6. **Verify.** Run every command, check every path, option and code sample against the current code. Remove or fix what you can't confirm. For a runbook, walk the steps in a safe environment if one exists, or mark the unverified steps for the user.
 7. **Report** the files changed and anything left unverified.
 

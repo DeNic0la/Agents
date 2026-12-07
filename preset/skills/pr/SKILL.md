@@ -42,6 +42,8 @@ Skip preambles and keep prose brief. Use the project's domain language from its 
 
 Pick the smallest view that makes the key point clear: pseudocode for logic, a call tree for control flow, a component tree for UI, a shallow file tree for a refactor, Mermaid for interactions, or a `diff` sketch when the point is what changes in a shape that already exists. Read [references/summary-views.md](references/summary-views.md) for an example of each when you write the summary.
 
+A Mermaid block shows on GitHub; for a picture file (a tracker, a chat), use the `diagrams` skill.
+
 Place each visual next to the short text it supports. Keep only the calls, files, props, states and boundaries a reviewer needs to understand the change. Use one view or several, rarely all of them. Don't overwhelm the reader.
 
 ## Evidence

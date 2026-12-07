@@ -32,7 +32,7 @@ Design a system from its requirements down to storage, data flow and failure han
 
    Ask when a number that changes the design is unknown. Don't assume web scale; write down every assumption you make.
 2. **Estimate load.** Rough peak requests per second, read/write ratio, storage per year, bandwidth. Orders of magnitude are enough; they decide whether one database and one process will do.
-3. **High-level design.** Components and their responsibilities, the data flow between them, the API contracts at a sketch level, and storage choices. Draw it (ASCII or Mermaid). Start with the simplest design that meets the requirements: one deployable, one database, until a requirement justifies more.
+3. **High-level design.** Components and their responsibilities, the data flow between them, the API contracts at a sketch level, and storage choices. Draw it (ASCII or Mermaid; for a picture file, the `diagrams` skill). Start with the simplest design that meets the requirements: one deployable, one database, until a requirement justifies more.
 4. **Deep dive** where the risk is:
    - Data model and data ownership
    - API style (REST, GraphQL, gRPC, events) per interaction, detailed with `api-and-interface-design`
