@@ -20,6 +20,11 @@ Security scanners aren't listed here. They live in the security-scanning concept
 | TextFold | a long document (paper, web page, PDF, Office file) read at a chosen depth, from its topic to one section in full | [textfold.md](textfold.md) |
 | Visualize | an object, machine, algorithm or protocol explained as an animated step-through page (the `visualize` skill is the entry point) | [visualize.md](visualize.md) |
 | Mermaid CLI | a diagram rendered locally to PNG or SVG, a Mermaid diagram checked by rendering it, or a Markdown file's Mermaid blocks turned into pictures (the `diagrams` skill is the entry point) | [mermaid-cli.md](mermaid-cli.md) |
+| draw.io Desktop | a diagram that goes to a Confluence page and is edited there, as a `.drawio` file plus an editable PNG; never for anything else (the `diagrams` skill is the entry point) | [drawio.md](drawio.md) |
+| Graphviz | a graph too big or tangled for Mermaid: dependency or call graphs, large maps, a `.dot` file to render (`diagrams`, on demand) | [graphviz.md](graphviz.md) |
+| D2 | a diagram with nested containers and many groups that Mermaid lays out badly (`diagrams`, on demand) | [d2.md](d2.md) |
+| Excalidraw MCP server | a hand-drawn Excalidraw sketch in a chat widget, only after the user asked or confirmed; registered on demand, never for confidential content (`diagrams`) | [excalidraw-mcp.md](excalidraw-mcp.md) |
+| Slidev | slides, a deck or a presentation written as Markdown, built or exported locally to PDF or PPTX (the `slides` skill is the entry point) | [slidev.md](slidev.md) |
 
 ## Setting up a tool
 
@@ -63,3 +68,8 @@ How:
 - [textfold.md](textfold.md): read when reading a long document at a chosen depth.
 - [visualize.md](visualize.md): read when building a visual explanation with the `visualize` skill, or when bumping its pinned commit.
 - [mermaid-cli.md](mermaid-cli.md): read when rendering a Mermaid diagram to a picture, or setting up `mmdc`.
+- [drawio.md](drawio.md): read when a diagram goes to a Confluence page, or setting up draw.io Desktop.
+- [graphviz.md](graphviz.md): read when a graph is too big or tangled for Mermaid, or setting up `dot`.
+- [d2.md](d2.md): read when Mermaid lays out nested architecture badly, or setting up `d2`.
+- [excalidraw-mcp.md](excalidraw-mcp.md): read when the user asked for or confirmed an Excalidraw sketch, or when bumping its pinned commit.
+- [slidev.md](slidev.md): read when making slides with the `slides` skill, or setting up Slidev.
