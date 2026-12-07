@@ -1,6 +1,6 @@
 # Model tiers
 
-How orchestrating skills pick a model for each dispatched agent. Choosing the tier is a real decision: name it and give a one-line reason before each dispatch. This file owns the tier rules; a skill supplies its units and states any exception here by name, never a rule of its own. When a tier can't be selected, see the last section.
+How orchestrating skills pick a model and an effort for each dispatched agent. Choosing the tier is a real decision: name it and give a one-line reason before each dispatch. This file owns the tier rules; a skill supplies its units and states any exception here by name, never a rule of its own. When a tier can't be selected, see the last section.
 
 Tokens are the budget. Every dispatch spends them, and a higher tier multiplies the cost of every turn it runs. Pick the cheapest tier that can do the unit, and let escalation catch the rare miss.
 
@@ -14,9 +14,11 @@ Tiers are capability classes, not product names; map each to the closest model y
 |---|---|---|---|
 | `fast` | cheap, quick; mechanical and read-only work | Haiku | flash-lite class, small open-weight models |
 | `standard` | balanced workhorse; most code | Sonnet | pro / full flash class, mini-class GPT models |
-| `deep` | extended reasoning; critical or complex work | Opus | the provider's deliberate-reasoning tier |
+| `deep` | extended reasoning; critical or complex work | Opus, or Fable for the hardest reasoning | the provider's deliberate-reasoning tier |
 
-`fast` and `standard` are the defaults. `deep` is the exception: it must be earned by a trigger below, never picked because you're unsure, because the work is large, or because it "matters".
+`fast` and `standard` are the defaults. `deep` is picked by a trigger below, not because you're unsure, because the work is large, or because it "matters"; when a trigger fits, use it without hesitating. Within `deep`, the provider's top model (Fable in Claude) takes a unit where complex logic meets a critical domain, and the retry after a `deep` attempt that misunderstood the work.
+
+Default effort by tier: `fast` low, `standard` medium, `deep` high. Raise it to xhigh for a unit's hardest step, the one where a wrong answer costs most.
 
 ## Selection
 
@@ -48,7 +50,7 @@ Raise the producer one tier (`fast` → `standard` → `deep`) for the next atte
 
 - **Hold the tier** by default. Under trigger 1, a low score with narrow, precise defects the model clearly understood is not a misunderstanding: retry at the same tier with that feedback.
 - **The evaluator follows the producer.** When the producer is raised, the evaluator moves to the producer's new tier (role pairing), never above it. It goes above only when it let a clear defect through or scored against the wrong criteria; a defect it caught is no reason.
-- **`deep` is the ceiling.** If it still fails, stop and ask the user; never loop.
+- **`deep` is the ceiling.** A `deep` attempt that misunderstood the work gets one retry on the provider's top model; if that fails too, stop and ask the user; never loop.
 - **Always pass the evaluator's feedback into the retry.** A higher tier with the same prompt is not a fix.
 - The criteria-setter is never re-run or re-tiered within a unit: its spec is reused so attempts stay comparable.
 
