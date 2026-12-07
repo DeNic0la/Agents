@@ -204,6 +204,11 @@ put "$TMP/repo/tools/environments/smoke-min/claude/settings.json" <<< '{"skillOv
 check "agents check runs with a minified environment file" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
 check "agents check reads a minified file and compares values" grep -qE "^error: skill agents-md-improver has different skillOverrides values: name-only in tools/claude/settings.json.*off in tools/environments/smoke-min/claude/settings.json" "$TMP/out"
 rm -r "$TMP/repo/tools/environments/smoke-min"
+# A skill that is name-only in one settings file but has no entry in another.
+put "$TMP/repo/tools/environments/smoke-gap/claude/settings.json" <<< '{"skillOverrides":{"x-other":"off"},"x":1}'
+check "agents check runs with an environment missing a skill's entry" eval 'agents_in "$proj" check; grep -qE "^(ok - |[0-9]+ problem)" "$TMP/out"'
+check "agents check flags a skill that is name-only in one settings file and missing in another" grep -qE "^error: skill agents-md-improver has different skillOverrides values: name-only in tools/claude/settings.json.*missing in tools/environments/smoke-gap/claude/settings.json" "$TMP/out"
+rm -r "$TMP/repo/tools/environments/smoke-gap"
 check "agents check warns above the listing ceiling" eval 'AGENTS_LISTING_CEILING=100 agents_in "$proj" check; grep -qE "^warning: the Codex and Copilot listing is [0-9]+ characters, over the ceiling of 100 .*longest: " "$TMP/out"'
 
 # Co-change rules on committed work: bin/agents changes in a commit on a branch, without README.md.

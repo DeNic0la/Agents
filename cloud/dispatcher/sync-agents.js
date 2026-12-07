@@ -73,7 +73,7 @@ async function dedupeSkills({ client, groups, readOnly, log }) {
     kept.set(g.keep, n);
   }
   for (const g of groups) {
-    log(readOnly ? `would keep ${g.keep} for ${g.name} (${kept.get(g.keep)} versions)` : `kept ${g.keep} for ${g.name}`);
+    log(`${readOnly ? 'would keep' : 'kept'} ${g.keep} for ${g.name} (${kept.get(g.keep)} version${kept.get(g.keep) === 1 ? '' : 's'})`);
     for (const id of g.remove) {
       const versions = await client.listSkillVersions(id);
       if (!versions.length) {
@@ -81,7 +81,7 @@ async function dedupeSkills({ client, groups, readOnly, log }) {
         continue;
       }
       if (readOnly) {
-        log(`would delete ${id} (${versions.length} versions)`);
+        log(`would delete ${id} (${versions.length} version${versions.length === 1 ? '' : 's'})`);
         gone.push(id);
         continue;
       }
