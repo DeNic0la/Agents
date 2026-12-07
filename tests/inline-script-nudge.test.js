@@ -81,6 +81,46 @@ test('other tools and unreadable input stay silent and exit 0', () => {
   assert.equal(execFileSync(process.execPath, [hook], { input: 'not json', encoding: 'utf8' }), '');
 });
 
+const text = n => Array.from({ length: n }, (_, i) => `line ${i}`).join('\n');
+
+test('a long heredoc that writes a file gets a nudge to use Write', () => {
+  for (const command of [
+    `cat > f.txt <<'EOF'\n${text(8)}\nEOF`,
+    `cat >> f.txt <<EOF\n${text(8)}\nEOF`,
+    `cat <<'EOF' > f.txt\n${text(8)}\nEOF`,
+    `cat >f.txt << 'EOF'\n${text(8)}\nEOF`,
+    `tee f.txt <<EOF\n${text(8)}\nEOF`,
+    `tee -a f.txt <<'EOF'\n${text(8)}\nEOF`,
+    `cat > f.txt <<'EOF' && echo done\n${text(8)}\nEOF`,
+  ]) {
+    const h = nudge(command);
+    assert.ok(h, command);
+    assert.match(h.additionalContext, /writes a file from a heredoc of 8 lines and \d+ characters/);
+    assert.match(h.additionalContext, /Write tool/);
+    assert.equal(h.permissionDecision, undefined);
+  }
+});
+
+test('a file heredoc is long above 5 lines or 400 characters', () => {
+  assert.ok(nudge(`cat > f <<'EOF'\n${text(6)}\nEOF`), '6 lines');
+  assert.ok(nudge(`cat > f <<'EOF'\n${'x'.repeat(401)}\nEOF`), '401 characters');
+  assert.equal(run(`cat > f <<'EOF'\n${'x'.repeat(400)}\nEOF`), '', '400 characters');
+});
+
+test('short file heredocs, plain cat and heredocs for other commands stay silent', () => {
+  for (const command of [
+    `cat > f.txt <<'EOF'\n${text(5)}\nEOF`,
+    `tee f.txt <<EOF\n${text(5)}\nEOF`,
+    `cat f.txt`,
+    `cat f.txt | head -3`,
+    `cat <<'EOF'\n${text(8)}\nEOF`,
+    `cat <<'EOF' | grep line\n${text(8)}\nEOF`,
+    `tee <<'EOF'\n${text(8)}\nEOF`,
+    `gh pr create --body-file - <<EOF\n${text(8)}\nEOF`,
+    `git commit -m "$(cat <<'EOF'\n${text(8)}\nEOF\n)"`,
+  ]) assert.equal(run(command), '', command);
+});
+
 test('a heredoc that feeds data to a script file stays silent', () => {
   assert.equal(run(`uv run tools/x.py <<'EOF'\n${lines(8)}\nEOF`), '');
   assert.equal(run(`uv run tools/x.py -c "\n${lines(8)}\n"`), '');

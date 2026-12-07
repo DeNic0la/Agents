@@ -5,9 +5,14 @@
 # must be identical, and CI diffs them. Files are symlinked or copied, whichever the
 # machine allows; the list shows both as "link".
 #
-#   pwsh -File tests\parity.ps1 [-Out FILE]     (default: standard output)
+# -Copies runs install.ps1 in copy mode (AGENTS_NO_SYMLINKS=1) and fails unless it really
+# copied files. Only install.ps1 has a copy mode (install.sh always symlinks), so the copy
+# list is compared with the same Linux list as the link one: a copy must list as the link
+# it stands in for, and parity_list.py reads the copies from ~/.agents/.copies to do that.
+#
+#   pwsh -File tests\parity.ps1 [-Copies] [-Out FILE]     (default: standard output)
 [CmdletBinding()]
-param([string]$Out = '')
+param([string]$Out = '', [switch]$Copies)
 
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path $PSScriptRoot
@@ -26,12 +31,15 @@ try {
         [Environment]::SetEnvironmentVariable($v, $null)
     }
     $env:AGENTS_BIN_DIR = Join-Path $Tmp 'bin'
+    if ($Copies) { $env:AGENTS_NO_SYMLINKS = '1' }
 
     $ErrorActionPreference = 'Continue'   # 5.1 turns stderr into an exception under 'Stop'
     $log = @(& $PsExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepoCopy 'install.ps1') -HomeDir $HomeDir 2>&1 | ForEach-Object { "$_" })
     $code = $LASTEXITCODE
     $ErrorActionPreference = 'Stop'
     if ($code -ne 0 -or ($log -match '^(backup|warning)')) { $log | Write-Host; throw 'install.ps1 failed or warned' }
+
+    if ($Copies -and -not (Test-Path -LiteralPath (Join-Path $HomeDir '.agents\.copies'))) { throw 'copy mode copied nothing (no ~/.agents/.copies)' }
 
     $ErrorActionPreference = 'Continue'
     $list = @(& python (Join-Path $Repo 'tests\parity_list.py') $RepoCopy $HomeDir)
