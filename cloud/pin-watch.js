@@ -116,15 +116,20 @@ async function allTags(gh, repo) {
   return gh.paginate(`/repos/${repo}/tags`);
 }
 
-// { version, commit, compareUrl, files } when upstream's latest tag is ahead of `base`, else null.
-// `base` is a commit or a tag.
-async function candidateFor(gh, item, base) {
+// { version, commit, compareUrl, files } when upstream's latest tag is a newer release than the pin,
+// else null. `base` is the pinned commit or tag; `baseVersion` its release label (v1.2.3), when known.
+// Newer means a higher version number: a pin that sits past its release tag on the same branch
+// (the compare says diverged or behind) is not a reason to stay silent when the next release comes.
+// Without a label, only a tag that is ahead of the pin counts.
+async function candidateFor(gh, item, base, baseVersion) {
   const version = latestTag(await allTags(gh, item.upstream));
   if (!version) return null;
   const commit = (await gh.request('GET', `/repos/${item.upstream}/commits/${encodeURIComponent(version)}`)).sha;
   if (commit === base || version === base) return null;
+  const known = baseVersion && semver(baseVersion);
+  if (known && !newer(semver(version), known)) return null; // the same release (or an older tag): quiet
   const cmp = await gh.request('GET', `/repos/${item.upstream}/compare/${encodeURIComponent(base)}...${encodeURIComponent(commit)}`);
-  if (cmp.status !== 'ahead') return null; // identical, behind (the pin is past the latest tag) or diverged
+  if (!known && cmp.status !== 'ahead') return null;
   return { version, commit, compareUrl: cmp.html_url, files: relevantFiles(cmp.files || [], item.paths) };
 }
 
@@ -146,7 +151,7 @@ async function watch({ gh, issuesGh, repository, pins, dryRun = false, label = n
       if (!pin) throw new Error(`no pin found for ${item.name}`);
       const base = item.key === 'visualize' ? pin.commit : pin;
       const current = item.key === 'visualize' ? `\`${pin.commit}\`${pin.label ? ` (${pin.label})` : ''}` : `\`${pin}\``;
-      const c = await candidateFor(gh, item, base);
+      const c = await candidateFor(gh, item, base, item.key === 'visualize' ? pin.label : pin);
       if (!c) { log(`${item.name}: up to date`); continue; }
       const title = issueTitle(item, c.version);
       if (existing.has(title)) { log(`${item.name}: issue "${title}" exists`); result.skipped.push(title); continue; }

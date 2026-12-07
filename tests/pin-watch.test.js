@@ -96,14 +96,32 @@ test('an existing issue with the same title, open or closed, files nothing; a pu
   assert.deepEqual(result.skipped, ['Bump the Visualize pin to v3.3.0']);
 });
 
-test('a pin that is current, or ahead of the latest tag, files nothing', async () => {
+test('a pin at the latest release files nothing, whatever the commits say', async () => {
   const issues = fake({ 'GET /repos/o/r/issues': [] });
   issues.request = async () => { throw new Error('must not post'); };
-  for (const status of ['identical', 'behind', 'diverged']) {
-    const r = await w.watch({ gh: upstream({ viz: status, tf: status }), issuesGh: issues, repository: 'o/r', pins, log: () => {} });
+  const current = { visualize: { commit: PIN, label: 'v3.3.0' }, textfold: 'v0.10.59' };
+  for (const status of ['identical', 'behind', 'diverged', 'ahead']) {
+    const r = await w.watch({ gh: upstream({ viz: status, tf: status }), issuesGh: issues, repository: 'o/r', pins: current, log: () => {} });
     assert.deepEqual(r.filed, [], status);
     assert.deepEqual(r.errors, [], status);
   }
+});
+
+test('a newer release is found even when the pin sits past its own release tag (diverged)', async () => {
+  const issues = fake({ 'GET /repos/o/r/issues': [] });
+  issues.request = async () => ({});
+  const r = await w.watch({ gh: upstream({ viz: 'diverged', tf: 'diverged' }), issuesGh: issues, repository: 'o/r', pins, log: () => {} });
+  assert.deepEqual(r.filed, ['Bump the Visualize pin to v3.3.0', 'Bump the TextFold pin to v0.10.59']);
+});
+
+test('without a version label on the pin, only a tag that is ahead of it counts', async () => {
+  const issues = fake({ 'GET /repos/o/r/issues': [] });
+  issues.request = async () => ({});
+  const bare = { visualize: { commit: PIN, label: null }, textfold: 'v0.10.58' };
+  const behind = await w.watch({ gh: upstream({ viz: 'behind' }), issuesGh: issues, repository: 'o/r', pins: bare, log: () => {} });
+  assert.deepEqual(behind.filed, ['Bump the TextFold pin to v0.10.59']);
+  const ahead = await w.watch({ gh: upstream({ viz: 'ahead' }), issuesGh: issues, repository: 'o/r', pins: bare, log: () => {} });
+  assert.equal(ahead.filed.length, 2);
 });
 
 test('a dry run posts nothing, and one failing item does not stop the other', async () => {

@@ -1662,7 +1662,7 @@ cmd_update_tools() {
     if [ -z "$ck" ]; then echo "skipped $tool: no Check command"; continue; fi
     # A PowerShell check (Get-Service ...) only runs on Windows.
     case "$ck" in
-      [A-Z][a-z]*-[A-Z]*)
+      [[:upper:]][[:lower:]]*-[[:upper:]]*)
         if is_windows; then ck="powershell.exe -NoProfile -Command \"$ck\""
         else echo "skipped $tool: its check needs PowerShell on Windows"; continue; fi ;;
     esac
