@@ -275,6 +275,17 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/tools-update.js\"",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -382,7 +393,11 @@
   },
   "extraKnownMarketplaces": {
     "textfold": {
-      "source": { "source": "github", "repo": "chenxiachan/textfold", "ref": "v0.10.58" }
+      "source": {
+        "source": "github",
+        "repo": "chenxiachan/textfold",
+        "ref": "v0.10.58"
+      }
     }
   },
   "modelSettings": {

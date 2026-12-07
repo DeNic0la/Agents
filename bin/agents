@@ -36,7 +36,11 @@ Global skills (no recipe) are copied as they are. Skills you don't add stay glob
 
 Anywhere:
   update             pull the preset repo, refresh your home and every project on this machine
-                     that uses the preset, and name new preset items a project doesn't use
+                     that uses the preset, name new preset items a project doesn't use, then
+                     update-tools
+  update-tools       update every installed external tool the way its file in
+                     preset/concepts/external-tools says (never installs one), then the Claude
+                     plugin marketplaces; failures are warnings and it exits 0
   install            re-install the preset into your home
   check              validate the preset: skill rules, README catalog, routers, file hygiene
   audit <path>...    list review signals in third-party skills or agents before adding them
@@ -1584,6 +1588,97 @@ cmd_list() {
   done < <(available)
 }
 
+# The Claude plugin marketplaces in the installed settings.json, brought to their pinned ref (the
+# textfold plugin): a changed ref is added again and its enabled plugins updated, an unchanged one is
+# refreshed. Only when claude is installed; lib/claude-plugin-plan.js reads the two JSON files.
+update_claude_plugins() {
+  command -v claude >/dev/null 2>&1 || return 0
+  if ! command -v node >/dev/null 2>&1; then
+    echo "skipped claude plugins: node not found"
+    return 0
+  fi
+  local dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}" action name repo ref plugins p spec out rc
+  local lines
+  lines="$(node "$AGENTS_DIR/lib/claude-plugin-plan.js" "$dir" 2>/dev/null | tr -d '\r')" || lines=""
+  [ -n "$lines" ] || return 0
+  while IFS=$'\t' read -r action name repo ref plugins; do
+    case "$action" in
+      skip) echo "skipped claude marketplace $name: ${repo:-nothing to do}" ;;
+      update)
+        if out="$(claude plugin marketplace update "$name" 2>&1)"; then rc=0; else rc=$?; fi
+        if [ "$rc" -eq 0 ]; then echo "updated claude marketplace $name"
+        else echo "warning: claude marketplace $name update failed (exit $rc)"; printf '%s\n' "$out" | sed 's/^/  /'; fi ;;
+      add)
+        [ "$ref" != - ] || ref=""; [ "$plugins" != - ] || plugins=""
+        spec="$repo${ref:+@$ref}"
+        if out="$(claude plugin marketplace add "$spec" 2>&1)"; then rc=0; else rc=$?; fi
+        if [ "$rc" -ne 0 ]; then
+          echo "warning: claude marketplace $name add failed (exit $rc)"; printf '%s\n' "$out" | sed 's/^/  /'
+          continue
+        fi
+        echo "updated claude marketplace $name to ${ref:-its default branch}"
+        for p in $plugins; do
+          if out="$(claude plugin update "$p" 2>&1)"; then rc=0; else rc=$?; fi
+          if [ "$rc" -eq 0 ]; then echo "updated claude plugin $p"
+          else echo "warning: claude plugin $p update failed (exit $rc)"; printf '%s\n' "$out" | sed 's/^/  /'; fi
+        done ;;
+    esac
+  done <<< "$lines"
+}
+
+# Updates every installed external tool the way its file says (decision 0011). The commands come only
+# from this checkout's preset/concepts/external-tools, never from a project's .agents/ copy. A tool
+# that isn't installed is skipped: update never installs. A failed update is a warning, not an error.
+cmd_update_tools() {
+  [ $# -eq 0 ] || die "update-tools takes no arguments"
+  local dir="$AGENTS_DIR/preset/concepts/external-tools" file kind value tool ck up pin out rc
+  local -a files=("$dir"/*.md) tools=()
+  local -A check=() update=() pins=()
+  # Check:, Update: and Pinned commit: of every tool file, in one process.
+  while IFS=$'\t' read -r file kind value; do
+    tool="${file##*/}"; tool="${tool%.md}"
+    case "$tool" in CONCEPT|adding-a-tool) continue ;; esac
+    in_list "$tool" ${tools[@]+"${tools[@]}"} || tools+=("$tool")
+    case "$kind" in
+      check)  [ -n "${check[$tool]+x}" ]  || check[$tool]="$value" ;;
+      update) [ -n "${update[$tool]+x}" ] || update[$tool]="$value" ;;
+      pin)    [ -n "${pins[$tool]+x}" ]   || pins[$tool]="$value" ;;
+    esac
+  done < <(awk '
+    function tick(s) { return match(s, /`[^`]*`/) ? substr(s, RSTART + 1, RLENGTH - 2) : "" }
+    { sub(/\r$/, "") }
+    /^Check: /         { print FILENAME "\tcheck\t" tick($0) }
+    /^Update: /        { v = tick($0); if (v == "") v = substr($0, 9); print FILENAME "\tupdate\t" v }
+    /^Pinned commit: / { print FILENAME "\tpin\t" tick($0) }
+  ' "${files[@]}")
+  for tool in ${tools[@]+"${tools[@]}"}; do
+    up="${update[$tool]:-}"; ck="${check[$tool]:-}"
+    if [ -z "$up" ]; then echo "skipped $tool: no Update line"; continue; fi
+    case "$up" in
+      none|none\ *)
+        out="${up#none}"; out="${out# }"; out="${out#(}"; out="${out%)}"
+        echo "skipped $tool: ${out:-nothing to update}"; continue ;;
+    esac
+    if [ -z "$ck" ]; then echo "skipped $tool: no Check command"; continue; fi
+    # A PowerShell check (Get-Service ...) only runs on Windows.
+    case "$ck" in
+      [A-Z][a-z]*-[A-Z]*)
+        if is_windows; then ck="powershell.exe -NoProfile -Command \"$ck\""
+        else echo "skipped $tool: its check needs PowerShell on Windows"; continue; fi ;;
+    esac
+    if ! bash -c "$ck" >/dev/null 2>&1; then echo "skipped $tool: not installed"; continue; fi
+    pin="${pins[$tool]:-}"
+    if out="$(PIN="$pin" bash -c "$up" 2>&1)"; then rc=0; else rc=$?; fi
+    if [ "$rc" -eq 0 ]; then
+      echo "updated $tool"
+    else
+      echo "warning: $tool update failed (exit $rc)"
+      [ -z "$out" ] || printf '%s\n' "$out" | sed 's/^/  /'
+    fi
+  done
+  update_claude_plugins
+}
+
 cmd_update() {
   if [ "${1:-}" != "--no-pull" ]; then
     echo "Updating $AGENTS_DIR"
@@ -1633,6 +1728,7 @@ cmd_update() {
     fi
     report_new "$p" ${added[@]+"${added[@]}"}
   done
+  cmd_update_tools
   [ "$failed" -eq 0 ] || die "$failed project(s) couldn't be refreshed"
 }
 
@@ -1667,6 +1763,7 @@ case "$cmd" in
   list)    cmd_list ;;
   sync)    cmd_sync ;;
   update)  cmd_update "$@" ;;
+  update-tools) cmd_update_tools "$@" ;;
   install) global_install ;;
   check)   cmd_check "$@" ;;
   audit)   cmd_audit "$@" ;;

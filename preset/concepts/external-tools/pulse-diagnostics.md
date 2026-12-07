@@ -14,6 +14,7 @@ Not on Linux, macOS or WSL guests, and not for application logs.
 ## Install
 
 Check: `Get-Service PulseService` in PowerShell (installed if it exists; `Status` should be `Running`).
+Update: none (the Microsoft Store updates it)
 
 Installing registers a Windows service, so it always needs administrator approval (a UAC prompt). Ask for that separately, and let the user run the installer themselves.
 

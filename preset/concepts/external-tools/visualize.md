@@ -13,6 +13,7 @@ Pinned commit: `688a8640815cfe7de3264bc7b822ca398dfc6089` (v3.2.0, audited 2026-
 The toolkit folder is `~/.agents/tools/visualize`, written `$HOME/.agents/tools/visualize` in commands so that bash and PowerShell both expand it (git doesn't expand `~`).
 
 Check: `git -C "$HOME/.agents/tools/visualize" rev-parse HEAD` prints the pinned commit, `node_modules` exists in that folder, and `node --version` is 24 or later.
+Update: `[ "$(git -C "$HOME/.agents/tools/visualize" rev-parse HEAD)" = "$PIN" ] || { git -C "$HOME/.agents/tools/visualize" fetch origin "$PIN" && git -C "$HOME/.agents/tools/visualize" checkout --detach "$PIN" && pnpm -C "$HOME/.agents/tools/visualize" install --frozen-lockfile; }` (`agents update-tools` sets `$PIN` from the `Pinned commit:` line above; it does nothing when the folder is already at the pin)
 
 Needs Node.js 24 or later, a recent pnpm, git, and Google Chrome or Chromium for the checks. On Windows the toolkit looks only in `Program Files\Google\Chrome`; for any other browser location set `CHROME_PATH` to its executable. ffmpeg is optional (lesson loops for publishing). If Node.js 24 or pnpm is missing, stop and tell the user: installing a runtime is a step of its own that needs a separate yes.
 
@@ -28,7 +29,7 @@ Needs Node.js 24 or later, a recent pnpm, git, and Google Chrome or Chromium for
 
 ## Bumping the pin
 
-Only when the user asks for a newer version:
+A weekly workflow (`.github/workflows/pin-watch.yml`) opens an issue when the upstream's latest release tag is newer than the pin, with the compare URL and the changed files under the paths below. The owner merges the bump: it changes code that runs on the owner's machines. To take a newer version:
 
 1. Read the upstream changelog and the diff from the pinned commit to the candidate (`SKILL.md`, `references/`, `scripts/`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`).
 2. Run `agents audit` on a partial clone of the candidate and review every signal: new network calls, install scripts, credentials, or commands that write outside the lesson folder.

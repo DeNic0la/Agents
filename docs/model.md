@@ -88,4 +88,4 @@ Every skill an agent may start on its own puts its name and description into eve
 
 ## Keeping it current
 
-`agents update` pulls this repo, relinks every machine-level file, refreshes every checkout on the machine that uses the preset (they're listed in `~/.agents/local/`), and names items the pull added that a checkout doesn't use yet. See [decisions/0004](decisions/0004-update-refreshes-every-checkout.md).
+`agents update` pulls this repo, relinks every machine-level file, refreshes every checkout on the machine that uses the preset (they're listed in `~/.agents/local/`), and names items the pull added that a checkout doesn't use yet. See [decisions/0004](decisions/0004-update-refreshes-every-checkout.md). It then runs `agents update-tools`, which updates the installed external tools and Claude plugins the way each tool file says; a Claude hook also runs it daily in the background. See [decisions/0011](decisions/0011-external-tools-update-themselves.md).

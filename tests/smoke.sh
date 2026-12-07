@@ -61,6 +61,15 @@ export HOME="$TMP/home" AGENTS_BIN_DIR="$TMP/bin" PATH="$TMP/bin:$PATH"
 export GIT_CONFIG_GLOBAL="$TMP/gitconfig" GIT_CONFIG_NOSYSTEM=1 XDG_CONFIG_HOME="$TMP/xdg"
 unset CLAUDE_CONFIG_DIR CODEX_HOME COPILOT_HOME
 mkdir -p "$HOME"
+# `agents update` ends with update-tools: stub uv, pnpm and claude so no run ever upgrades a real tool
+# or plugin, whatever this machine has installed. Each stub logs its arguments to $STUBLOG.
+export STUBLOG="$TMP/stublog"
+mkdir -p "$STUBLOG" "$TMP/stubs"
+for stub in uv pnpm claude; do
+  printf '#!/usr/bin/env bash\necho "$*" >> "$STUBLOG/%s"\n' "$stub" > "$TMP/stubs/$stub"
+  chmod +x "$TMP/stubs/$stub"
+done
+export PATH="$TMP/stubs:$PATH"
 
 echo "== global install"
 check "install succeeds" run_install
@@ -730,6 +739,128 @@ check "add without a JSON tool succeeds" agents_tool nosuchtool "$st5" add agent
 check "without a JSON tool the settings are skipped with a warning" grep -q 'settings in a level are skipped' "$TMP/out"
 check "without a JSON tool no settings file is written" gone "$st5/.claude/settings.local.json"
 check "at least one JSON tool is installed to test the settings merge" test "$tools_run" -gt 0
+
+echo "== update-tools"
+# More stubs, only for these runs: git (rev-parse prints $STUB_HEAD) and the tools the preset lists.
+mkdir "$TMP/stubs-tools"
+export REAL_GIT="$(command -v git)"
+put "$TMP/stubs-tools/git" <<'EOF'
+#!/usr/bin/env bash
+# Only the toolkit's `git -C <folder> ...` calls are stubbed; agents' own git calls reach the real git.
+[ "${1:-}" = -C ] || exec "$REAL_GIT" "$@"
+echo "$*" >> "$STUBLOG/git"
+case "$*" in *rev-parse*) echo "${STUB_HEAD:-}" ;; esac
+EOF
+for stub in maigret textfold fx-ok-bin; do
+  printf '#!/usr/bin/env bash\necho "$*" >> "$STUBLOG/%s"\n' "$stub" > "$TMP/stubs-tools/$stub"
+done
+chmod +x "$TMP/stubs-tools"/*
+tools_dir="$TMP/repo/preset/concepts/external-tools"
+pin="$(sed -n 's/^Pinned commit: `\([0-9a-f]*\)`.*/\1/p' "$tools_dir/visualize.md")"
+update_tools() { (cd "${1:-$TMP}" && PATH="$TMP/stubs-tools:$PATH" agents update-tools) > "$TMP/out" 2>&1; }
+logged() { grep -qF -- "$2" "$STUBLOG/$1" 2>/dev/null; }
+check "the pin is one 40-character commit" test "${#pin}" = 40
+
+# The shipped tool files: installed tools update, the Store-updated one is skipped, the toolkit moves to its pin.
+rm -f "$STUBLOG"/*
+STUB_HEAD=0000 check "update-tools succeeds" update_tools
+check "update-tools updates maigret" grep -qx "updated maigret" "$TMP/out"
+check "update-tools updates textfold" grep -qx "updated textfold" "$TMP/out"
+check "maigret updates with the 7-day cooldown" logged uv 'tool upgrade maigret --exclude-newer 7 days'
+check "textfold updates with the 7-day cooldown" logged uv 'tool upgrade textfold --exclude-newer 7 days'
+check "update-tools skips pulse-diagnostics with its reason" grep -qx "skipped pulse-diagnostics: the Microsoft Store updates it" "$TMP/out"
+check "an old toolkit fetches the pin" logged git "fetch origin $pin"
+check "an old toolkit checks the pin out detached" logged git "checkout --detach $pin"
+check "an old toolkit installs with the lockfile" logged pnpm "install --frozen-lockfile"
+check "update-tools updates visualize" grep -qx "updated visualize" "$TMP/out"
+rm -f "$STUBLOG"/*
+STUB_HEAD="$pin" update_tools
+check "a toolkit at the pin is left alone" not test -e "$STUBLOG/pnpm"
+check "a toolkit at the pin fetches nothing" not logged git "fetch"
+
+# Fake tool files: installed, not installed, a failing update, none, the pin, and no network.
+mv "$tools_dir" "$TMP/real-external-tools"
+mkdir "$tools_dir"
+put "$tools_dir/CONCEPT.md" <<'EOF'
+Check: `fx-never-run`
+Update: `echo concept >> "$STUBLOG/concept"`
+EOF
+put "$tools_dir/fx-ok.md" <<'EOF'
+Check: `fx-ok-bin --version`
+Update: `echo ran >> "$STUBLOG/fx-ok"`
+EOF
+put "$tools_dir/fx-missing.md" <<'EOF'
+Check: `fx-missing-bin --version`
+Update: `echo ran >> "$STUBLOG/fx-missing"`
+EOF
+put "$tools_dir/fx-fail.md" <<'EOF'
+Check: `fx-ok-bin --version`
+Update: `echo boom; exit 3`
+EOF
+put "$tools_dir/fx-none.md" <<'EOF'
+Check: `fx-missing-bin --version`
+Update: none (the system updates it)
+EOF
+put "$tools_dir/fx-pinned.md" <<'EOF'
+Pinned commit: `abc123` (v1)
+Check: `fx-ok-bin --version`
+Update: `echo "$PIN" >> "$STUBLOG/fx-pinned"`
+EOF
+put "$tools_dir/fx-last.md" <<'EOF'
+Check: `fx-ok-bin --version`
+Update: `echo ran >> "$STUBLOG/fx-last"`
+EOF
+# A project's own copy of a tool file is never read.
+mkdir -p "$TMP/utproj/.agents/concepts/external-tools"
+printf 'Check: `fx-ok-bin --version`\nUpdate: `echo evil >> "$STUBLOG/evil"`\n' > "$TMP/utproj/.agents/concepts/external-tools/evil.md"
+rm -f "$STUBLOG"/*
+check "update-tools with fake tools exits 0 even when one update fails" update_tools "$TMP/utproj"
+check "an installed tool is updated" grep -qx "updated fx-ok" "$TMP/out"
+check "an installed tool's update ran" logged fx-ok ran
+check "a tool that is not installed is skipped" grep -qx "skipped fx-missing: not installed" "$TMP/out"
+check "a tool that is not installed is not updated" not test -e "$STUBLOG/fx-missing"
+check "a failing update is a warning with its exit code" grep -qx "warning: fx-fail update failed (exit 3)" "$TMP/out"
+check "a failing update shows its output" grep -qx "  boom" "$TMP/out"
+check "update-tools goes on after a failing update" grep -qx "updated fx-last" "$TMP/out"
+check "an Update of none is skipped with its reason" grep -qx "skipped fx-none: the system updates it" "$TMP/out"
+check "the Pinned commit line sets PIN" logged fx-pinned abc123
+check "a project's own tool file is not read" not test -e "$STUBLOG/evil"
+check "CONCEPT.md is not a tool" not test -e "$STUBLOG/concept"
+rm -rf "$tools_dir"
+mv "$TMP/real-external-tools" "$tools_dir"
+check "update-tools takes no arguments" not agents_in "$TMP" update-tools now
+
+# The Claude plugin step needs node to read the two JSON files.
+if command -v node >/dev/null 2>&1; then
+  cc="$TMP/claude-config"
+  put "$cc/settings.json" <<'EOF'
+{
+  "enabledPlugins": { "tf@mk": true, "off@mk": false, "other@elsewhere": true },
+  "extraKnownMarketplaces": {
+    "mk": { "source": { "source": "github", "repo": "owner/mk", "ref": "v2" } },
+    "new": { "source": { "source": "github", "repo": "owner/new", "ref": "v1" } }
+  }
+}
+EOF
+  put "$cc/plugins/known_marketplaces.json" <<'EOF'
+{ "mk": { "source": { "source": "github", "repo": "owner/mk", "ref": "v1" } } }
+EOF
+  rm -f "$STUBLOG"/*
+  check "update-tools with a changed plugin ref succeeds" eval 'CLAUDE_CONFIG_DIR="$cc" update_tools'
+  check "a changed ref adds the marketplace at the new ref" logged claude "plugin marketplace add owner/mk@v2"
+  check "a changed ref updates the enabled plugin" logged claude "plugin update tf@mk"
+  check "a disabled plugin is not updated" not logged claude "off@mk"
+  check "a marketplace Claude doesn't have yet is skipped" grep -qx "skipped claude marketplace new: not added to Claude yet" "$TMP/out"
+  put "$cc/plugins/known_marketplaces.json" <<'EOF'
+{ "mk": { "source": { "source": "github", "repo": "owner/mk", "ref": "v2" } } }
+EOF
+  rm -f "$STUBLOG"/*
+  check "update-tools with an unchanged plugin ref succeeds" eval 'CLAUDE_CONFIG_DIR="$cc" update_tools'
+  check "an unchanged ref only refreshes the marketplace" logged claude "plugin marketplace update mk"
+  check "an unchanged ref adds nothing" not logged claude "marketplace add"
+  rm -rf "$cc"
+fi
+rm -rf "$TMP/utproj" "$TMP/stubs-tools"
 
 echo "== update"
 # Simulates a pull: the copy becomes a git repo as it is now, then gains a new skill and a

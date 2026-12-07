@@ -10,6 +10,7 @@ Folds a paper, a web page or a file into five levels of detail, from one topic l
 ## Install
 
 Check: `textfold --version`
+Update: `uv tool upgrade textfold --exclude-newer "7 days"`
 
 Needs Python 3.9 or later; uv installs one if none is there.
 
