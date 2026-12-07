@@ -39,5 +39,5 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 | source-driven-development | ground framework code in the official docs and cite them | agent |
 | dependency-vetting | verify a package or tool is authentic and current before installing, adding or recommending it | agent |
 | documentation | write or update READMEs, API references, runbooks and guides for a named reader, checked against the code | agent |
-| diagrams | draw a diagram as Mermaid and render it locally to a PNG for a tracker, wiki, chat or mail (Mermaid CLI) | agent |
+| diagrams | pick the visualization tool (Mermaid by default) and draw with it, rendered locally for a tracker, wiki, chat or mail | agent |
 | file-conversion | convert a local file between image, audio, video, document and data formats with installed tools only, and verify the result | agent |

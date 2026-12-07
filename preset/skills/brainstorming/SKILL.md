@@ -250,7 +250,10 @@ After the design doc is approved, the next step is the plan: use the
 
 A self-contained HTML page you write and open in their browser, for
 mockups, diagrams, and side-by-side options. It's a tool, not a mode:
-accepting it doesn't send every question to the browser.
+accepting it doesn't send every question to the browser. For a diagram,
+chart or sketch you may use any tool the `diagrams` skill's routing table
+allows, with its rules (draw.io only for Confluence, Excalidraw only after
+the user confirms).
 
 **Offer it just-in-time.** Offer it the first time one of the moments
 above comes up, never upfront. The offer is its own message with nothing
