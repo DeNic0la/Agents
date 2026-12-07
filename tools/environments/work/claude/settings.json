@@ -303,7 +303,7 @@
               "-Command",
               "& \"$env:USERPROFILE\\.claude\\hooks\\AgentsAboutMe.ps1\" -Mode Prompt; exit $LASTEXITCODE"
             ],
-            "timeout": 10
+            "timeout": 20
           },
           {
             "type": "command",
@@ -316,7 +316,7 @@
               "-Command",
               "& \"$env:USERPROFILE\\.claude\\hooks\\Fachwissen.ps1\" -Mode Prompt; exit $LASTEXITCODE"
             ],
-            "timeout": 15
+            "timeout": 20
           }
         ]
       }
