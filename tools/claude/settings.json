@@ -153,6 +153,7 @@
     "testing-strategy": "name-only",
     "ticket-triage": "name-only",
     "validate-data": "name-only",
+    "visualize": "name-only",
     "write-spec": "name-only",
     "writing-for-agents": "name-only",
     "writing-skills": "name-only"

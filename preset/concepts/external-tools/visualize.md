@@ -4,7 +4,7 @@ A toolkit that turns a one-line topic into a step-through visual explanation: a 
 
 ## Use when
 
-- the user starts the `visualize` skill, or asks for an object, machine, algorithm, protocol or other mechanism explained visually, animated or step by step
+- the `visualize` skill builds a lesson: the user asked for an object, machine, algorithm, protocol or other mechanism explained visually, animated or step by step, or said yes when the skill offered one
 
 ## Install
 

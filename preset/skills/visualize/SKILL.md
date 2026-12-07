@@ -1,6 +1,6 @@
 ---
 name: visualize
-description: Build a step-through visual explanation of an object, machine, algorithm, protocol or other mechanism as an offline HTML page, with the Visualize toolkit.
+description: Use when the user asks to visualize, animate or show step by step how something works (an object, machine, algorithm, protocol), or to offer it when such a mechanism is too complex to follow in text. Builds an interactive offline HTML lesson. Not for results that go into Jira, Confluence, a chat or a mail.
 license: MIT
 compatibility: Needs the Visualize toolkit (external-tools concept), Node.js 24 or later, pnpm, and Chrome or Chromium.
 metadata:
@@ -12,6 +12,17 @@ metadata:
 Builds a lesson: a standalone offline HTML page where an animated 3D or 2D figure, driven by a tested model of the topic, walks through it step by step, with challenges and an optional voiceover. The build pipeline is the toolkit's own `SKILL.md`. This skill sets the toolkit up and says where this setup differs from it; where the two disagree, this skill wins.
 
 **Arguments:** the topic ("how a turbofan works", "how an LRU cache evicts"), optionally `--engine A|C`, `--no-voice`, or `publish <slug>` for a lesson already built.
+
+## When to use
+
+- **The user asks for it:** to visualize, animate or show step by step how something works, or to see it rather than read it. Go to the process.
+- **A mechanism is hard to follow in text:** moving parts, several interacting steps, or state that changes over time (an engine cycle, a consensus round, a cache eviction). Offer a lesson in one line with its cost (some minutes of build time and two to four reviewer agents), once per topic, and start only on a yes.
+
+**Pick something else when:**
+
+- **The result goes into Jira, Confluence, a chat (Webex, Teams, Slack) or a mail.** A lesson is an interactive page with scripts and WebGL: a ticket or wiki page won't run it, a chat shows it as a file to download, and mail filters often block HTML attachments. Make a static picture the target can show: a PNG works everywhere, Mermaid only where the target renders it. When a lesson exists already, pick the screenshots from `<lesson folder>/shots/` that show the point, send them as pictures, and offer the HTML file separately.
+- **The question is about numbers in data:** use `data-visualization` or `build-dashboard`.
+- **A quick sketch answers it** (the structure of some code, a sequence of calls): draw it as Mermaid or ASCII in the reply.
 
 ## Process
 
