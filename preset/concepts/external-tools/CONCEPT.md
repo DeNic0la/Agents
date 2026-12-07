@@ -19,6 +19,7 @@ Security scanners aren't listed here. They live in the security-scanning concept
 | Pulse Diagnostics | on Windows: why the PC crashed, restarted or blue-screened, a crash history or health report, reading an exported `.evtx` | [pulse-diagnostics.md](pulse-diagnostics.md) |
 | TextFold | a long document (paper, web page, PDF, Office file) read at a chosen depth, from its topic to one section in full | [textfold.md](textfold.md) |
 | Visualize | an object, machine, algorithm or protocol explained as an animated step-through page (the `visualize` skill is the entry point) | [visualize.md](visualize.md) |
+| Mermaid CLI | a diagram rendered locally to PNG or SVG, a Mermaid diagram checked by rendering it, or a Markdown file's Mermaid blocks turned into pictures (the `diagrams` skill is the entry point) | [mermaid-cli.md](mermaid-cli.md) |
 
 ## Setting up a tool
 
@@ -61,3 +62,4 @@ How:
 - [pulse-diagnostics.md](pulse-diagnostics.md): read when diagnosing crashes, restarts or health on a Windows PC.
 - [textfold.md](textfold.md): read when reading a long document at a chosen depth.
 - [visualize.md](visualize.md): read when building a visual explanation with the `visualize` skill, or when bumping its pinned commit.
+- [mermaid-cli.md](mermaid-cli.md): read when rendering a Mermaid diagram to a picture, or setting up `mmdc`.

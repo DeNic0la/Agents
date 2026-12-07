@@ -20,7 +20,7 @@ Builds a lesson: a standalone offline HTML page where an animated 3D or 2D figur
 
 **Pick something else when:**
 
-- **The result goes into Jira, Confluence, a chat (Webex, Teams, Slack) or a mail.** A lesson is an interactive page with scripts and WebGL: a ticket or wiki page won't run it, a chat shows it as a file to download, and mail filters often block HTML attachments. Make a static picture the target can show: a PNG works everywhere, Mermaid only where the target renders it. When a lesson exists already, pick the screenshots from `<lesson folder>/shots/` that show the point, send them as pictures, and offer the HTML file separately.
+- **The result goes into Jira, Confluence, a chat (Webex, Teams, Slack) or a mail.** A lesson is an interactive page with scripts and WebGL: a ticket or wiki page won't run it, a chat shows it as a file to download, and mail filters often block HTML attachments. Make a static picture the target can show with the `diagrams` skill: a PNG works everywhere, Mermaid only where the target renders it. When a lesson exists already, pick the screenshots from `<lesson folder>/shots/` that show the point, send them as pictures, and offer the HTML file separately.
 - **The question is about numbers in data:** use `data-visualization` or `build-dashboard`.
 - **A quick sketch answers it** (the structure of some code, a sequence of calls): draw it as Mermaid or ASCII in the reply.
 
