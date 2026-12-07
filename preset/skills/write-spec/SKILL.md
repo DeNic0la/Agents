@@ -7,7 +7,7 @@ description: Use when turning a vague product idea, problem statement or user re
 
 Write a feature spec or product requirements document (PRD) with the user.
 
-This skill asks questions and produces a PRD document. When the spec was already worked out in the conversation and should go to the issue tracker as an implementable ticket, use the `to-spec` skill instead.
+This skill asks questions and produces a PRD document. When the spec was already worked out in the conversation and should go to the issue tracker as an implementable ticket, that's the `to-spec` skill, which the user starts.
 
 ## 1. Understand the feature
 

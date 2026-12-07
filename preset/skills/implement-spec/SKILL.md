@@ -10,7 +10,7 @@ license: MIT
 
 Implement a spec and all its tickets on one **integration branch**, ready for a single pull request. You coordinate: workers build tickets in their own git worktrees, and you integrate, verify and report. Use subagents and git worktrees; no terminal multiplexer is needed. Keep communication sparse: pass pointers to the spec, tickets, commits and evidence, not their contents.
 
-**Which skill:** for one ticket at a time, use the `implement` skill. To work a whole issue queue unattended in parallel lanes, use the `orchestrate` skill. For a `.specs/` task planned by `plan-task`, use `implement-task`.
+**Which skill:** one ticket at a time is for the `implement` skill, a whole issue queue worked unattended in parallel lanes for the `orchestrate` skill, and a `.specs/` task planned by `plan-task` for `implement-task`. Tell the user which one to start, and stop.
 
 The issue tracker and triage label vocabulary are in `.agents/issue-tracker.md`. If that file doesn't exist, generate it first with the issue-tracker recipe: `.agents/references/issue-tracker.md` in the project, else `~/.agents/references/issue-tracker.md`.
 
@@ -52,9 +52,9 @@ Once every ticket is integrated, run the full required gate on the final integra
 
 1. **QA** in a fresh subagent with the `qa` skill, against `BASE` and the whole spec, cross-ticket behavior included. Pass the preview details, and tell it to report without editing the repository or the tracker. Without subagents, run it yourself and state the independence gap. Fix each fail through `tdd`, commit, and repeat QA with the prior report, tested SHA and fix diff. Keep evidence in the OS temp directory.
 2. **Review** with the `code-review` skill against `BASE`, with the whole spec and the ticket references. Wait for its overall verdict; one reader's output is not the review.
-3. **Resolve** every verified finding at every severity, following the follow-up verification section of the `implement` skill. A fix that contradicts the spec or needs an external change goes to the user; a finding is settled only by a fix or an explicit user decision.
+3. **Resolve** every verified finding at every severity, following the review follow-up reference (`.agents/references/review-follow-up.md`, else `~/.agents/references/review-follow-up.md`). A fix that contradicts the spec or needs an external change goes to the user; a finding is settled only by a fix or the owner's disposition, within `judged-iteration.md`'s limits (a Critical or High one is fixed, or its requirement changes).
 
-**Ready** means the whole spec is integrated, the required checks pass, QA has no fails or blocked scenarios, every review axis completed, and every verified finding is fixed or settled by the user. If a check can't run or work stays blocked, keep the PR in draft and report the exact gap. Update the PR evidence with the final commit and verdicts before marking it ready.
+**Ready** follows the readiness rule in `judged-iteration.md` and is stricter: the whole spec is integrated, the required checks pass, QA has no fails or blocked scenarios, every review axis completed, and every verified finding is fixed or settled by the user. If a check can't run or work stays blocked, keep the PR in draft and report the exact gap. Update the PR evidence with the final commit and verdicts before marking it ready.
 
 ## 5. Hand off and clean up
 

@@ -31,6 +31,12 @@ An instance is built from up to three levels, from general to specific:
 
 Tool settings can be part of a level too, for example a permission rule that denies file writes in a read-only reference clone. An instruction alone isn't enforced; a deny rule is.
 
+The agent writes a level from the item's recipe, shows it to the owner and runs `agents sync`; it stages and commits nothing in the repository it serves, whose `git status` stays as it was. Every recipe in the preset writes levels; `agents check` refuses one that doesn't, or that tells the agent to commit what it generated.
+
+### Older full copies
+
+Before levels, a recipe had the agent write a whole repository version of the skill into `.agents/skills/<name>/`. Such a copy, or one made by hand, is the project's own work when its `SKILL.md` differs from the core's (an identical copy holds nothing of the project's and is composed over): `agents sync` keeps it, composes nothing over it and names it in its report. Core changes don't reach it until it's reconciled: the agent moves what the copy adds for this repository into the level, moves the copy out of the repository (to `~/.agents/local/legacy/<project>/`), and syncs; the composed skill then holds the current core plus those additions. A folder agents composed itself is listed in `.agents/composed.txt`, which is how sync tells the two apart.
+
 ### Removing core text
 
 A level may also remove or rewrite a part of the core, but only as a reviewed exception:

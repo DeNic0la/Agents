@@ -118,7 +118,7 @@ Checklists used by more than one skill, such as testing, security, performance, 
 
 The Agent Skills spec describes a skill as a self-contained directory, but several skills can point at the same checklist. Colocating it would mean either copying the checklist into every skill that uses it, or picking one skill to "own" it and having the others reach into that directory. Both drift over time. A single shared copy stays the source of truth.
 
-Shared references are installed to `~/.agents/references/`, or `.agents/references/` in a project, not next to the skill. So refer to them by that path (for example `~/.agents/references/security-checklist.md`), never by a relative link from the skill. In a project, add the reference along with the skill (`agents add references/<file>`) so the path resolves there too.
+Shared references are installed to `~/.agents/references/`, or `.agents/references/` in a project, not next to the skill. So refer to them by that path (for example `~/.agents/references/model-tiers.md`), never by a relative link from the skill. In a project, add the reference along with the skill (`agents add references/<file>`) so the path resolves there too.
 
 Current convention: material used by exactly one skill is a supporting file inside that skill's directory; material shared across skills goes in `preset/references/`.
 
@@ -180,18 +180,42 @@ A tailored skill has a core (`SKILL.md`) and a recipe (`GENERATE.md`). A tailore
 
 ### Specifics recipe
 
-Frontmatter: `description` and `output: specifics`. Without `output`, the recipe is a full-copy recipe and the agent writes a whole `SKILL.md`. The body says:
+Frontmatter: `description` and `output: specifics`; `agents check` refuses a preset recipe without it. The body says:
 
 1. What to inspect in the repository.
 2. What the project-level file holds: what every clone of the codebase shares. It goes to `skills/<skill>.md` (or `agents/<agent>.md`) in the project store: `~/.agents/local/projects/<name>/`, or `projects/<name>/` in the agents repo when the project chose that store.
 3. When a checkout-level file is needed and what it holds: only what the checkout's role adds (see [repo-checkout-roles](../repo-checkout-roles/CONCEPT.md)). It goes to `.agents/levels/skills/<skill>.md` (or `agents/<agent>.md`).
-4. That neither file repeats the core, and that neither carries frontmatter or the "Repo version first" notice (`agents sync` warns when a level does).
+4. **Finish** as "Writing a level" says, in one line that keeps its gate: nothing is staged or committed in the repository.
+
+The recipe holds only what's particular to its skill; how any level is written is in "Writing a level".
 
 A level may also carry `settings/claude.json`: Claude Code settings such as a `permissions.deny` write rule. Codex and Copilot levels carry instructions only.
+
+### Writing a level
+
+What every recipe's Finish refers to.
+
+1. **Only the specifics.** Facts this repository shows (commands, paths, conventions, tracker operations), in plain Markdown without frontmatter or the "Repo version first" notice (`agents sync` warns when a level has either). Never a copy of core text: changing a core rule goes through "Removing core text". A level is one file: what a full copy put into supporting files becomes a short section of it, or a pointer to the repository's own doc when it's long. Sync puts the level under `## In this project` (or `## In this checkout`), so its headings start at `###`. Most levels are 5-40 lines.
+2. **The right place.** The project level goes to `skills/<skill>.md` (or `agents/<agent>.md`) in the project store that `.agents/project` names; the checkout level to `.agents/levels/`, only when the checkout's role needs one and the user agreed.
+3. **Show it to the user** and take their corrections.
+4. **Sync and validate.** Run `agents sync` and fix every warning it prints for the item. Read the composed file once: the level's section follows the core.
+5. **Leave the repository as it was.** `git status` shows nothing new from this work: levels and composed files are outside the repository or excluded. Stage and commit nothing here. A project store in the agents repo belongs to that repo: commit there only when the owner asks.
+6. **Report** where each level is and what the composed file holds beyond the core.
 
 ### Composition
 
 `agents sync` writes the instance; the agent never does. Order: the core without its notice, `## In this project`, `## In this checkout`, then one sentence saying the more specific section wins. A missing level is left out. With no level file at all, the skill behaves as before. Never edit a composed file; change the level file and sync.
+
+### Legacy full copies
+
+A full copy in `.agents/skills/<skill>/` (written by a former full-copy recipe, or by hand) whose `SKILL.md` differs from the core's is the project's own work. `agents sync` keeps it, composes nothing over it and names it in its report, so core changes don't reach it. To reconcile one:
+
+1. **Find the project's additions.** Compare the copy with the core (`~/.agents/skills/<skill>/`). What the copy adds or changes for this repository is a specific; the rest is an older core.
+2. **Write them as a level**, as the recipe and "Writing a level" say. A changed core rule goes into "Removed from the core" only with its review; otherwise the core wins.
+3. **Move the copy out of the repository**, to `~/.agents/local/legacy/<project>/<skill>/` (`<project>` from `.agents/project`). Never to a sibling folder in `.agents/skills/`: tools would load it as another skill. If the repository tracks the copy, moving it changes the repository: ask the user first.
+4. **Run `agents sync`** and compare the composed `SKILL.md` with the moved copy: every addition from step 1 is there. Delete the moved copy only when the user agrees.
+
+If agents composed the folder itself and `.agents/composed.txt` was lost, it isn't a legacy copy: delete it and run `agents sync`.
 
 ### Removing core text
 

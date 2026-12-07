@@ -14,7 +14,7 @@ metadata:
 
 Design **deep modules**: a lot of behavior behind a small interface, placed at a clean seam, testable through that interface. Use this language and these principles wherever code is designed or restructured. The aim is leverage for callers, locality for maintainers and testability for everyone.
 
-To survey a whole codebase for deepening opportunities, use the `improve-codebase-architecture` skill. For the shape of a public API or a contract between services, use the `api-and-interface-design` skill.
+Surveying a whole codebase for deepening opportunities is the `improve-codebase-architecture` skill, which the user starts. For the shape of a public API or a contract between services, use the `api-and-interface-design` skill.
 
 ## Glossary
 

@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the add-task skill tailored to this repository.
+description: Recipe for the levels of the add-task skill in this repository.
+output: specifics
 ---
 
 # add-task (recipe)
 
-Generate `.agents/skills/add-task/`: a version of the draft-task capture that knows this repository's task conventions.
+Write the levels of the add-task skill: this repository's task naming, types and issue links, for the core's draft-task steps.
 
 ## Generate
 
@@ -12,6 +13,6 @@ Generate `.agents/skills/add-task/`: a version of the draft-task capture that kn
    - Whether `.specs/` exists, and any naming or type conventions already used in `.specs/tasks/`.
    - Whether the project tracks work elsewhere too (`.agents/issue-tracker.md`, issue references in commits), so a draft can link its issue.
 2. **Add the shared reference** with `agents add references/specs-workflow.md`, so `.agents/references/specs-workflow.md` resolves in the project.
-3. **Write `SKILL.md`** with frontmatter `name: add-task` and a one-line `description` for the human (it's user-invoked). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the steps of the global skill (folders, read the request, title, type, file name, write the draft), adding this repo's type vocabulary or linking convention where it differs.
-4. **Copy both adapters** from the global skill so it stays user-invoked: `agents/claude.yaml` and `agents/openai.yaml`.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+3. **Project level** (`skills/add-task.md` in the project store): this repository's type vocabulary and file-name convention where they differ from the core's, and how a draft links its issue.
+4. **Checkout level** (`.agents/levels/skills/add-task.md`): only what this checkout's role adds, such as a reference checkout that never writes drafts.
+5. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

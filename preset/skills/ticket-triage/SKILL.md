@@ -7,7 +7,7 @@ description: Use when a new customer support ticket or customer-reported issue c
 
 Categorize, prioritize and route an incoming support ticket or customer issue, and suggest a first reply.
 
-This is for customer support tickets. For triaging issues and pull requests in a code repository's tracker, use the `triage` skill.
+This is for customer support tickets. Triaging issues and pull requests in a code repository's tracker is the `triage` skill, which the user starts.
 
 ## 1. Parse the issue
 

@@ -32,7 +32,7 @@ Before writing any code, work read-only (use your tool's plan or read-only mode 
 - Map dependencies between components
 - Note risks and unknowns
 
-**Write no code during planning.** The output is a plan document saved to `tasks/plan.md` and a task list recorded in the task list target (see Output Files; default `tasks/todo.md`), not implementation.
+**Write no code during planning.** The output is the plan in the work's record (see Output), not implementation.
 
 ### Step 2: Identify the Dependency Graph
 
@@ -91,7 +91,7 @@ Arrange tasks so that:
 3. Verification checkpoints occur after every 2-3 tasks
 4. High-risk tasks are early (fail fast)
 
-Add an explicit checkpoint to the task list target after each group of tasks.
+Add an explicit checkpoint to the plan after each group of tasks.
 
 ## Task Sizing Guidelines
 
@@ -111,28 +111,19 @@ If a task is L or larger, break it into smaller tasks. An agent performs best on
 - It touches two or more independent subsystems (e.g., auth and billing)
 - You find yourself writing "and" in the task title (a sign it is two tasks)
 
-## Output Files
+## Output
 
-- **Plan document:** Save the implementation plan to `tasks/plan.md`, using the plan template in [references/templates.md](references/templates.md). This is always a markdown file: design decisions, risks, and open questions don't map cleanly onto individual tracker issues.
-- **Task list:** Record each task in the **task list target** (defined below).
+The plan goes into the work's one record (agent-lifecycle rule 11), in the formats of `specs-workflow.md` (`.agents/references/` in the project, else `~/.agents/references/`):
 
-Create the `tasks/` directory if it does not exist.
+- **Local route (the default):** the task in `.specs/tasks/`. If there's none yet, write the draft first, in the task-file format of `specs-workflow.md`. Fill its sections: the Description; the Acceptance Criteria (at least the Checklist, Regular Checks with the repository's real commands, and the Definition of Done); `## Architecture Overview` with the decisions, risks and open questions; and `## Implementation Process` as an **inline plan**, one `### Step N` per task from Step 4 with a `#### Checkpoint` after each group (formats in [references/templates.md](references/templates.md)). Then move the task to `todo/`. Its executor is the agent itself through the lifecycle's Build states, or `implement` or `do-in-steps` when the user starts them; name it when you ask for the yes.
+- **Tracker route:** when the work is planned in the project's tracker (`.agents/issue-tracker.md` routes planned work there, or the user asks), create a parent issue holding the overview, decisions, risks and open questions, and one child issue per task with its blockers linked, as the tracker guide describes. Record no `.specs/` task for it: one record per piece of work.
 
-**Never overwrite an incomplete plan.** Before writing `tasks/plan.md` or `tasks/todo.md`, check whether they already exist and still contain unchecked tasks:
+**Never overwrite an incomplete plan.** Before writing, check whether the record already holds a plan with unfinished steps (or open child issues):
 
-- Same work being replanned (the user asked to revise or extend this plan) → update the existing files in place.
-- Different work → **stop and ask.** The unchecked tasks may be mid-build in another session. Leave the existing files as they are; present the conflict and let the user decide (finish the old plan first, explicitly discard it, or tell you where the new plan should go).
+- Same work being replanned (the user asked to revise or extend this plan) → update it in place.
+- Different work → **stop and ask.** The unfinished steps may be mid-build in another session. Leave them as they are; present the conflict and let the user decide (finish the old plan first, explicitly discard it, or tell you where the new plan should go).
 
-The same rule applies to an external task list target: never bulk-close or delete another plan's open tracker items to make room for new ones.
-
-### Task List Target
-
-The task list target is where tasks and checkpoints are recorded. It is defined once, here; every other reference in this skill defers to it.
-
-- **Default: a checklist-style markdown file at `tasks/todo.md`.** Use it unless the project says otherwise.
-- **External tracker:** if the project's agent instructions (`AGENTS.md`, `.agents/issue-tracker.md`) or the user designate an issue tracker (e.g. GitHub Issues, Jira, Linear, beads), create one tracker item per task instead of writing `tasks/todo.md`. Follow `.agents/issue-tracker.md` for the commands when it exists. Map the Step 4 structure onto the tracker's fields: acceptance criteria and verification steps in the item body, dependencies via the tracker's linking mechanism ("blocked by", etc.). Record Step 5 checkpoints as tracker items too, or as a checklist in the plan document if the tracker has no natural equivalent.
-
-When using an external tracker, note it in `tasks/plan.md` (e.g. "Tasks tracked in Linear project FOO") so downstream steps and future sessions know where to look, and keep the plan document's Task List section as an ordered index of tracker item IDs or links rather than a duplicate checklist.
+Never bulk-close or delete another plan's open tracker items to make room for new ones.
 
 ## Parallelization Opportunities
 
@@ -150,13 +141,13 @@ When multiple agents or sessions are available:
 | "The tasks are obvious" | Write them down anyway. Explicit tasks surface hidden dependencies and forgotten edge cases. |
 | "Planning is overhead" | Planning is the task. Implementation without a plan is just typing. |
 | "I can hold it all in my head" | Context windows are finite. Written plans survive session boundaries and compaction. |
-| "The old `tasks/plan.md` is stale, I'll just replace it" | Unchecked tasks may be mid-build in another session. Overwriting them destroys work state that exists nowhere else. Stop and ask. |
+| "The old plan is stale, I'll just replace it" | Unchecked tasks may be mid-build in another session. Overwriting them destroys work state that exists nowhere else. Stop and ask. |
 
 ## Red Flags
 
 - Starting implementation without a written task list
-- Overwriting a `tasks/plan.md` or `tasks/todo.md` that still has unchecked tasks for different work, without asking
-- Writing `tasks/todo.md` when the project has designated an external tracker (or scattering tasks across both)
+- Overwriting a record's unfinished plan for different work, without asking
+- Recording the same work both as a `.specs/` task and in the tracker, or in a separate plan file
 - Tasks that say "implement the feature" without acceptance criteria
 - No verification steps in the plan
 - All tasks are XL-sized
@@ -170,7 +161,7 @@ Before starting implementation, confirm:
 - [ ] Every task has acceptance criteria
 - [ ] Every task has a verification step
 - [ ] Task dependencies are identified and ordered correctly
-- [ ] Tasks are recorded in the task list target (default `tasks/todo.md`)
+- [ ] The plan is in the work's one record, in the form its executor accepts (an inline plan, or tracker issues)
 - [ ] No pre-existing incomplete plan was overwritten without explicit user confirmation
 - [ ] No task touches more than ~5 files
 - [ ] Checkpoints exist between major phases
@@ -178,6 +169,6 @@ Before starting implementation, confirm:
 
 ## Supporting files
 
-- [references/templates.md](references/templates.md): read when writing a task, a checkpoint or `tasks/plan.md`: the exact formats.
+- [references/templates.md](references/templates.md): read when writing a step, a checkpoint or a tracker parent issue: the exact formats.
 
 Acceptance criteria are per-task and answer "did we build the right thing?". They sit on top of the project's Definition of Done (`.agents/definition-of-done.md` when the project has one), the standing bar every task clears before it counts as done.

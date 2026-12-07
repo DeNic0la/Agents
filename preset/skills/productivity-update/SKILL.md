@@ -5,7 +5,7 @@ description: Use when syncing TASKS.md with assignments from the project tracker
 
 # Productivity Update
 
-Keep the task list and memory current. Formats: `TASKS.md` in the `task-management` skill, working memory and `memory/` in the `memory-management` skill.
+Keep the task list and memory current. Formats: `TASKS.md` in the `task-management` skill, the memory home (`INDEX.md` and `memory/`) in the `memory-management` skill. Memory is written only to the memory home, after the destination check in that skill; never into a checkout's `AGENTS.md`, `CLAUDE.md` or `memory/` folder.
 
 Two modes:
 
@@ -18,7 +18,7 @@ Never add, complete or change a task or memory without the user's confirmation.
 
 ### 1. Load the current state
 
-Read `TASKS.md`, the working memory (`AGENTS.md`, or `CLAUDE.md` if that's where it lives) and `memory/`. If they don't exist, suggest the `productivity-start` skill first and stop.
+Read `TASKS.md` and the memory home's `INDEX.md`; search `memory/` only for what a task names. If they don't exist, tell the user to start the `productivity-start` skill first, and stop.
 
 ### 2. Sync tasks from external sources
 
@@ -44,7 +44,7 @@ In Active, flag tasks with a past due date, tasks active for 30+ days, and tasks
 
 ### 4. Decode tasks for memory gaps
 
-For each task, try to decode every entity (people, projects, acronyms, tools, links) through the tiered lookup in the `memory-management` skill:
+For each task, try to decode every entity (people, projects, acronyms, tools, links) the way the `memory-management` skill decodes ("Decode before acting"):
 
 ```
 Task: "Send PSR to Todd re: Phoenix blockers"
@@ -62,7 +62,7 @@ Ask about the unknown terms, grouped, each with the task it came from ("Phoenix"
 Tasks often hold more than memory does. Propose updates for:
 
 - **links** in tasks: add to the project or person file
-- **status changes** ("launch done"): update the project, demote it from working memory
+- **status changes** ("launch done"): update the project record and its `As of` line
 - **relationships** ("Todd's sign-off on Maya's proposal"): cross-reference the people
 - **deadlines**: add to the project file
 
@@ -81,7 +81,7 @@ Everything in default mode, then:
 
 ### Scan activity
 
-Read whichever sources are connected: recent chat messages and active channels, sent email, recently touched documents, recent and upcoming calendar events. Say which sources weren't available.
+First say which sources you'll read and that what you keep goes only to the memory home. Then read whichever sources are connected: recent chat messages and active channels, sent email, recently touched documents, recent and upcoming calendar events. Say which sources weren't available.
 
 ### Flag missed todos
 
@@ -98,7 +98,7 @@ Let the user pick which to add.
 
 ### Suggest new memories
 
-List new people and projects not in memory, with how often and where they appeared, plus cleanup candidates ("Horizon: no mentions in 30 days, mark completed?"). Offer high-confidence items to add directly; ask about the rest.
+List new people and projects not in memory, with how often and where they appeared, plus cleanup candidates ("Horizon: no mentions in 30 days, mark completed?"). Offer high-confidence items that pass the month test to add directly; ask about the rest. Only decoded facts go into memory: no source text, secrets, health or customer data, or private life.
 
 ## Notes
 

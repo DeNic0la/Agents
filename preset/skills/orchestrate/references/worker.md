@@ -4,7 +4,7 @@ Below, PANE, WORKER and WT are the current lane's.
 
 ## Skill prompts
 
-The loop writes prompts as `skill:<name> <arguments>`. That's notation: before sending, translate it into the way a user invokes that skill in KIND's CLI, keeping every argument. Several of these skills are user-invoked, so a worker can't start them on its own from a plain request. Verify once at setup that each skill the loop uses (`triage`, `implement`, `qa`, `code-review`, `fix-findings`, `commit`, `refactor`, `resolving-merge-conflicts`, `ship-pr`, `retro`, `what-would-you-do`) resolves to this preset's skill in the worker; a missing or conflicting same-named skill parks the lane. Never substitute a built-in command with the same name.
+The loop writes prompts as `skill:<name> <arguments>`. That's notation: before sending, translate it into the way a user invokes that skill in KIND's CLI, keeping every argument. Several of these skills are user-invoked, so a worker can't start them on its own from a plain request: you start them as the workers' operator, under the run's Authorization (SKILL.md). That's the one place a skill starts user-invoked skills. Verify once at setup that each skill the loop uses (`triage`, `implement`, `qa`, `code-review`, `fix-findings`, `commit`, `refactor`, `resolving-merge-conflicts`, `ship-pr`, `retro`, `what-would-you-do`) resolves to this preset's skill in the worker; a missing or conflicting same-named skill parks the lane. Never substitute a built-in command with the same name.
 
 Shell-quote prompts, paths and values, so the invocation reaches the worker literally. Native commands such as `/exit` keep their spelling.
 
@@ -16,12 +16,11 @@ Each session runs at a tier from the model-tiers reference (`.agents/references/
 |---|---|---|
 | V | verify | `standard` |
 | T | triage | `standard` |
-| A | implement, QA restart | `standard` |
-| A | review restart, fix | `standard`; `deep` when the change touches a critical domain or complex logic |
+| A | implement, QA restart, review restart, fix | `standard`; `deep` when the change touches a critical domain or complex logic |
 | B | refactor, ship | `standard` |
 | C | retro | `standard` |
 
-The `deep` triggers are those in the model-tiers reference. Map the tier to a model of KIND and pass it with the CLI's own model option. When you don't know the option or the model, leave it out and log that the harness default was inherited. Never guess a model from a provider name.
+The `deep` triggers are those in the model-tiers reference. Map the tier to a model of KIND and pass it with the CLI's own model option. Resolve the option and the model for every tier at Setup; when one can't be resolved, stop before opening any lane, as the model-tiers reference says ("When a tier can't be selected"). Never guess a model from a provider name, and never leave the option out.
 
 ## Lifecycle
 
@@ -48,7 +47,7 @@ After the worker's first completed turn, require a Herdr-reported session refere
 Ask the worker, don't guess from scrollback:
 
 ```bash
-herdr agent prompt WORKER "Reply with exactly five lines and nothing else. Line 1: BUSY=<yes if a background task or subagent you started is still running, else no>. Line 2: QA=<the verdict line of the last QA pass in this session, or NONE if none ran>. Line 3: REVIEW=<the verdict line of the code-review you ran in this session, or NONE if you did not run it>. Line 4: UNFIXED=<the code, or file:line if it has no code, of each verified finding and each QA fail that is still open: not fixed, and not settled by an answer to your question, or NONE>. Line 5: QUESTION=<a question you asked the user in this session that has no answer yet, or NONE>." --wait
+herdr agent prompt WORKER "Reply with exactly five lines and nothing else. Line 1: BUSY=<yes if a background task or subagent you started is still running, else no>. Line 2: QA=<the verdict line of the last QA pass in this session, or NONE if none ran>. Line 3: REVIEW=<the verdict line of the code-review you ran in this session, or NONE if you did not run it>. Line 4: UNFIXED=<the code, or file:line if it has no code, of each verified finding and each QA fail that is still open: not fixed, including any you were told to leave, or NONE>. Line 5: QUESTION=<a question you asked the user in this session that has no answer yet, or NONE>." --wait
 herdr agent read WORKER --source recent-unwrapped --lines 40
 ```
 

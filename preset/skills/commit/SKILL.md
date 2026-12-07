@@ -19,4 +19,4 @@ Commit every change in the working tree on the current branch. Don't switch or c
 
 Split into several commits when the diff covers unrelated changes.
 
-To push, open a pull request and merge, use the `ship-pr` skill instead.
+Pushing, opening a pull request and merging is the `ship-pr` skill, which the user starts.

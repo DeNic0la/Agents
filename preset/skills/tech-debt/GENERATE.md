@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the tech-debt skill tailored to this repository.
+description: Recipe for the levels of the tech-debt skill in this repository.
+output: specifics
 ---
 
 # tech-debt (recipe)
 
-Generate `.agents/skills/tech-debt/`: a version of the tech debt audit that uses this repository's tools, markers and known problem areas.
+Write the levels of the tech-debt skill: this repository's tools, markers and known debt areas, for the core's categories, scoring and phased plan.
 
 ## Generate
 
@@ -15,6 +16,6 @@ Generate `.agents/skills/tech-debt/`: a version of the tech debt audit that uses
    - How skipped or quarantined tests are marked here.
    - Known debt: existing debt labels or issues in the tracker, ADRs that accept a shortcut, `docs/solutions/` entries.
    - Whether `.agents/issue-tracker.md` exists.
-2. **Write `SKILL.md`** with frontmatter `name: tech-debt` and a `description` that leads with when to use it (tech debt audits, refactoring priorities). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the categories, the scoring formula and the phased plan; replace the generic evidence commands with this repo's, and list its known debt areas as starting points.
-3. **Keep it small.** `SKILL.md` stays under about 100 lines, with no placeholders.
-4. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/tech-debt.md` in the project store): this repo's evidence commands (outdated, audit, quality tools), its marker and skipped-test conventions, and its known debt areas as starting points, with the tracker labels or issues.
+3. **Checkout level** (`.agents/levels/skills/tech-debt.md`): only what this checkout's role adds, such as quality tools installed only in this checkout.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

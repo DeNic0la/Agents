@@ -1,13 +1,13 @@
 ---
 name: task-management
-description: Use when the user asks about their personal todos or commitments ("what's on my plate", "remind me to", "done with X", "what am I waiting on"), or when a meeting or conversation produces action items for them. Keeps a plain TASKS.md in the working directory.
+description: Use when the user asks about their personal todos or commitments ("what's on my plate", "remind me to", "done with X", "what am I waiting on"), or when a meeting or conversation produces action items for them. Keeps a plain TASKS.md in the user's productivity folder.
 ---
 
 # Task Management
 
-The user's personal tasks live in `TASKS.md` in the current working directory, a plain file that both the user and the agent edit. If it exists, read and write it; if not, create it from the template below.
+The user's personal tasks live in `TASKS.md` in their productivity folder (the working directory, unless that's a code repository: then ask where it lives), a plain file that both the user and the agent edit. If it exists, read and write it; if not, create it from the template below.
 
-This is a personal todo list. A development task to specify and implement goes through the `add-task` skill (`.specs/tasks/`); work tracked in the project's issue tracker stays there.
+This is a personal todo list. A development task to specify and implement is a work record instead: a task in `.specs/tasks/` (the agent-lifecycle concept, or the `add-task` skill when the user starts it), or an issue in the project's tracker.
 
 ## Template
 
@@ -49,4 +49,4 @@ When summarizing a meeting or conversation, offer to add the tasks it produced: 
 
 ## Dashboard
 
-A visual board (`dashboard.html`) reads and writes the same `TASKS.md`: drag-and-drop, auto-save, and it picks up edits made to the file outside it. If the working directory has no `dashboard.html` the first time tasks come up, mention that the `productivity-start` skill sets it up together with memory.
+A visual board (`dashboard.html`) reads and writes the same `TASKS.md`: drag-and-drop, auto-save, and it picks up edits made to the file outside it. If the productivity folder has no `dashboard.html` the first time tasks come up, mention that the user can start the `productivity-start` skill to set it up together with memory.

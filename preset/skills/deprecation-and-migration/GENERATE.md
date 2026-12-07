@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the deprecation-and-migration skill tailored to this repository.
+description: Recipe for the levels of the deprecation-and-migration skill in this repository.
+output: specifics
 ---
 
 # deprecation-and-migration (recipe)
 
-Generate `.agents/skills/deprecation-and-migration/`: a version of the deprecation and migration skill that uses this repository's release process, versioning, migration tooling and consumers.
+Write the levels of the deprecation-and-migration skill: this repository's release process, versioning, migration tooling and consumers, for the core's deprecation and migration process.
 
 ## Generate
 
@@ -15,21 +16,11 @@ Generate `.agents/skills/deprecation-and-migration/`: a version of the deprecati
    - The database and its migration tooling, whether migrations have down paths, and how backfills are run today.
    - Whether feature flags or traffic routing exist, and which tool provides them.
    - Existing deprecated code, deprecation notices or half-finished migrations.
-2. **Write `SKILL.md`** with frontmatter `name: deprecation-and-migration` and a `description` that says what it does and when to use it. Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Sections:
-   - **Overview** and **When to Use:** code is a liability; removing it safely, applied to the kinds of things this repo replaces or sunsets.
-   - **Core principles:**
-     - code is a liability
-     - Hyrum's Law makes removal hard: replacements must cover depended-on behavior
-     - deprecation planning starts at design time
-   - **The deprecation decision:** the five questions, with usage measured the way this repo can measure it.
-   - **Compulsory vs advisory:** default to advisory; what a deadline and migration tooling look like here.
-   - **The migration process:** build the replacement, announce and document in this repo's format (changelog, annotation, notice), migrate incrementally with the Churn Rule, remove the old system only after verified zero usage.
-   - **Migration patterns:** a short summary of the patterns that fit this repo, linking to the reference.
-   - **Zombie code:** the signs, and owner-or-remove.
-   - **Common Rationalizations**, **Red Flags** and a **Verification** checklist, kept to the items that apply here. Drop the schema-migration items if the repo has no database.
-3. **Put details in supporting files** under `references/`, each with a "read when" line in `SKILL.md`. Write only the ones that apply, with examples in the repo's own language and tools:
-   - migration patterns: strangler, adapter and feature flag migration, using the repo's routing or flag tool
-   - database schema migrations with expand/contract: expand, dual-write, backfill in batches, switch reads, contract in a separate deploy, with the migration tool's commands and how a down path is written and tested
-   - a deprecation notice template in the format this repo already uses
-4. **Keep it small.** `SKILL.md` stays under about 200 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/deprecation-and-migration.md` in the project store), one short `###` section for each that applies:
+   - **Shipping and versions:** how this repo ships and versions, and the format for announcing a change (changelog, annotation, notice), with a deprecation notice example in the format it already uses.
+   - **Consumers and usage:** who consumes it and how usage is measured here, so the deprecation decision can be checked.
+   - **Migration tooling:** the routing or flag tool, for the strangler, adapter and feature flag patterns, with examples in the repo's own language and tools.
+   - **Schema migrations:** only if the repo has a database: the migration tool's commands, and how a down path is written and tested.
+   - **Existing zombie code:** deprecated code and half-finished migrations found, with owners where known.
+3. **Checkout level** (`.agents/levels/skills/deprecation-and-migration.md`): only what this checkout's role adds, such as a staging database only this checkout can migrate.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

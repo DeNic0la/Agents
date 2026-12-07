@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the performance-optimization skill tailored to this repository.
+description: Recipe for the levels of the performance-optimization skill in this repository.
+output: specifics
 ---
 
 # performance-optimization (recipe)
 
-Generate `.agents/skills/performance-optimization/`: a version of the performance optimization skill that measures with this repository's real tools, against its real budgets, in the layers it actually has.
+Write the levels of the performance-optimization skill: this repository's real measuring tools, budgets and layers, for the core's measure, identify, fix, verify and guard workflow.
 
 ## Generate
 
@@ -15,20 +16,12 @@ Generate `.agents/skills/performance-optimization/`: a version of the performanc
    - How to take a reproducible measurement here: the exact commands, the environment, the data set, and how noisy repeated runs are.
    - Known hot paths: endpoints, queries, pages or jobs that are slow today or have been optimized before, and any existing ledger of past attempts (a `PERF.md`, PR descriptions).
    - Caching layers and connection pooling in place, and how they are configured.
-   - Whether `.agents/performance-checklist.md` exists. The tailored skill should point to it.
-2. **Write `SKILL.md`** with frontmatter `name: performance-optimization` and a `description` that says what it does and when to use it. Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Sections:
-   - **Overview** and **When to Use:** measure before optimizing; optimize only what measurements prove matters, applied to this repo's layers.
-   - **The workflow**, with the repo's real tools and budgets:
-     - measure: the baseline commands for each layer this repo has, synthetic and field where both exist
-     - identify: the symptom-to-cause tables for this repo's layers, and its known hot paths
-     - fix: the anti-patterns that can occur in this stack, one bottleneck at a time
-     - verify: re-measure the same way, beat run-to-run variance, keep or revert strictly, and log every attempt where this repo keeps its ledger
-     - guard: the repo's budgets and SLOs, and how CI or monitoring enforces them
-   - **Common Rationalizations**, **Red Flags** and a **Verification** checklist, kept to the items that apply here.
-   - A closing pointer to `.agents/performance-checklist.md` if it exists.
-3. **Put details in supporting files** under `references/`, each with a "read when" line in `SKILL.md`. Write optimization patterns only for the layers this repo has, with examples in its own language, framework and ORM:
-   - database and backend: N+1 fixes in the repo's ORM, pagination, reading query plans, indexes, connection pool sizing, caching with keys and invalidation
-   - frontend: images, re-renders in the repo's UI framework, code splitting with its bundler
-   - measuring: where to start from the symptom, with the repo's commands
-4. **Keep it small.** `SKILL.md` stays under about 200 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+   - Whether `.agents/performance-checklist.md` exists. The level should point to it.
+2. **Project level** (`skills/performance-optimization.md` in the project store), one short `###` section for each that applies:
+   - **Measuring:** the baseline commands for each layer this repo has, synthetic and field where both exist, the environment and data set, and the run-to-run noise.
+   - **Budgets:** the repo's budgets and SLOs, and how CI or monitoring enforces them.
+   - **Hot paths:** the known slow spots, the symptom-to-cause hints for this repo's layers, and where the ledger of attempts is kept.
+   - **Patterns:** optimization patterns only for the layers this repo has, with examples in its own language, framework and ORM (for example N+1 fixes in its ORM, query plans, pool sizing, caching keys, re-renders, code splitting with its bundler).
+   Point to `.agents/performance-checklist.md` when it exists. Skip this skill's level if performance isn't a concern here.
+3. **Checkout level** (`.agents/levels/skills/performance-optimization.md`): only what this checkout's role adds, such as a production-like data set only this checkout has.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

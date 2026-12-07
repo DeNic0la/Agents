@@ -5,9 +5,10 @@
 Resume an interrupted run.
 
 1. If the task file is still in `todo/`, move it to `in-progress/`.
-2. A step is complete when its Parallelization Overview row carries `[DONE]`. A phase is complete when its heading carries `[REVIEWED]` or `[REVIEWED-SKIPPED]`; treat `[REVIEWED-SKIPPED]` as finished, or you'd re-run a review the user suppressed.
-3. The resume phase is the first phase marked neither. Dispatch its steps not marked `[DONE]`, in dependency order, then review it as normal.
-4. If all its steps are done but it was never reviewed, review it now (or, with `--skip-reviews`, mark it `[REVIEWED-SKIPPED]` and move on).
+2. A step is complete when its Parallelization Overview row carries `[DONE]`. A phase is complete when its heading carries `[REVIEWED]`, `[REVIEWED-SKIPPED]` or `[REVIEWED-ACCEPTED]`; treat the last two as finished, or you'd re-run a review the user suppressed or findings the owner accepted.
+3. The resume phase is the first phase marked neither. If the dispositions report (`specs-workflow.md`) has a `failed, waiting for the owner` row for it, dispatch and review nothing: show the row, its scores and report paths, and wait for the owner's choice (`judged-iteration.md`, "Out of retries"). A retry, a tier up or changed requirements reviews the phase again with a new budget, re-dispatching only the steps its findings name ([fixing.md](fixing.md)); replace the row with the outcome.
+4. Otherwise dispatch its steps not marked `[DONE]`, in dependency order, then review it as normal.
+5. If all its steps are done but it was never reviewed, review it now (or, with `--skip-reviews`, mark it `[REVIEWED-SKIPPED]` and move on).
 
 ## `--refine`
 

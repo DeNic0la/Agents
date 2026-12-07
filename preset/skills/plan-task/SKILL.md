@@ -17,7 +17,7 @@ Read first: `.agents/references/specs-workflow.md` (formats), `model-tiers.md` a
 |---|---|---|
 | `<task file>` | required | a draft in `.specs/tasks/draft/` (or `todo/` with `--refine`) |
 | `--target-quality X.X` | `3.5` | `THRESHOLD` for every judge |
-| `--max-iterations N` | `3` | retries per stage; then proceed with a warning |
+| `--max-iterations N` | `3` | retries per stage; then the stage is FAILED (`judged-iteration.md`) |
 | `--included-stages a,b` / `--skip a,b` | all | stages: `research`, `codebase analysis`, `business analysis`, `architecture synthesis`, `decomposition` |
 | `--fast` | | business analysis and decomposition only, threshold 3.0, one iteration |
 | `--one-shot` | | business analysis and decomposition only, no judges |
@@ -33,11 +33,11 @@ Read first: `.agents/references/specs-workflow.md` (formats), `model-tiers.md` a
 Show the resolved configuration first, and track each stage and judge as a todo.
 
 1. **Pre-flight.** Check the task file exists in the right folder; create missing `.specs/` folders. Read only the task's title, type and `depends_on`. With `--refine`, follow [Refine](#refine) to pick the starting stage; with `--continue`, find the first stage whose section is missing.
-2. **Baseline tier.** Tier the whole task per `model-tiers.md` (by its title, type and the user's request) and say why. Every stage runs at the baseline tier, except code exploration (2b), which is read-only and runs one tier lower (at least `fast`). A judge always runs at the tier of the stage it checks.
+2. **Baseline tier.** Tier the whole task per `model-tiers.md` (by its title, type and the user's request) and say why. Business analysis, architecture synthesis and decomposition decide on the task's subject and run at the baseline tier. Research (2a) and code exploration (2b) are read-only: `fast`, or `standard` when the baseline is `deep` (the exploration exception in `model-tiers.md`). A judge runs at the tier of the stage it checks (role pairing).
 3. **Analysis, in parallel:** `researcher` (2a), `code-explorer` (2b) and `business-analyst` (2c), each followed by its judge. Wait for all three to pass.
 4. **Architecture synthesis:** `software-architect` (3), then its judge.
 5. **Decomposition:** `tech-lead` (4), then its judge. Pass it the agents available in this harness (from `preset/agents/`, plus a general-purpose agent) and the selection rules from `model-tiers.md`.
-6. **Promote:** move the task file to `.specs/tasks/todo/`. Leave `.specs/sub-tasks/<task-name>/` where it is.
+6. **Promote:** when every stage is PASS or ACCEPTED, or the owner accepted its findings, move the task file to `.specs/tasks/todo/`. Leave `.specs/sub-tasks/<task-name>/` where it is.
 7. **Finish:** report (below).
 
 [references/stages.md](references/stages.md) has each stage's brief, what to capture from its reply, and its judge rubric.
@@ -48,7 +48,7 @@ Dispatch the `judge` agent with the artifact path, the one-line context and the 
 
 - `THRESHOLD` from `--target-quality`; `FLOOR` is `max(3.0, THRESHOLD - 1.0)`.
 - On a fail, re-dispatch the stage with the judge's issues and report path, at the tier the escalation rules give.
-- After `MAX_ITERATIONS`, **proceed** to the next stage and record a warning. Don't ask, unless the stage is a human checkpoint.
+- After `MAX_ITERATIONS` the stage is FAILED. Later stages build on it, so stop and let the owner decide, as `judged-iteration.md` ("Out of retries") says; the task stays in `draft/`. Findings the owner accepts by name (Medium and Low only, `judged-iteration.md`) go to the dispositions report (`specs-workflow.md`) and the final report.
 - If a stage's expected file or section is missing from its result, re-dispatch the stage before judging.
 
 ## Human checkpoints
@@ -72,7 +72,7 @@ The user edited a planned task and wants the plan updated.
 
 ## Report
 
-A table of the original and final location, title, type, research note, analysis file, number of steps and phases (each with its reviewer tier), peak parallel width and the sub-task folder. Then the configuration used, a quality-gate table per stage (score; PASS, ACCEPTED, PROCEEDED or SKIPPED), and the outstanding issues of accepted stages. End with next steps: review `.specs/tasks/todo/<file>`, add `//` comments and re-run with `--refine`, or start the `implement-task` skill.
+A table of the original and final location, title, type, research note, analysis file, number of steps and phases (each with its reviewer tier), peak parallel width and the sub-task folder. Then the configuration used, a quality-gate table per stage (score; PASS, ACCEPTED, FAILED, OWNER-ACCEPTED or SKIPPED), and every finding that wasn't fixed, with its disposition. End with the user's next steps: review `.specs/tasks/todo/<file>`, add `//` comments and re-run with `--refine`, or give the yes and start `implement-task` themselves.
 
 ## Supporting files
 

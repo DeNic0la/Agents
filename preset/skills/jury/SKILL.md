@@ -9,7 +9,7 @@ compatibility: Requires a host that can dispatch independent subagents.
 
 One model asked once gives one line of reasoning, and asking it to debate itself mostly makes it agree with itself. A jury gets independence from separate subagents that vote blind, and correction from one review round in which every changed vote must name its reason. You are the foreman: you frame, dispatch, check facts and deliver one verdict. There is always a verdict.
 
-To pressure-test a technical idea before building it (BUILD / RESHAPE / DROP), use the `roast` skill instead. To clarify a plan through questions, use the `grilling` skill.
+Pressure-testing a technical idea before building it (BUILD / RESHAPE / DROP) is the `roast` skill, which the user starts. To clarify a plan through questions, use the `grilling` skill.
 
 ## Step 1: Gate
 

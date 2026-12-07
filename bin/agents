@@ -853,7 +853,7 @@ update_instructions() {
     block+=$'\n'"**Concepts** are rules for AI agents in this project: how agent instructions (AGENTS.md, CLAUDE.md, skills, subagents, commands, hooks) are written, and how agents work. Each description says when it applies; follow it then, and open the concept for the details:"$'\n\n'"$concepts"
   fi
   if [ -n "$tailored" ]; then
-    block+=$'\n'"**Tailored skills and subagents**: each is its core, installed as usual, plus levels that \`agents sync\` composes into the file your tool reads (the core, then \`## In this project\`, then \`## In this checkout\`; where they disagree the more specific one wins). If a level is missing, generate it from the item's recipe the first time the item applies, then run \`agents sync\`. Write only the specifics, never the core. The project level goes into the project store; write the checkout level only when this checkout's role needs one (see the repo-checkout-roles concept) and only after the user agrees:"$'\n\n'"$tailored"
+    block+=$'\n'"**Tailored skills and subagents**: each is its core, installed as usual, plus levels that \`agents sync\` composes into the file your tool reads (the core, then \`## In this project\`, then \`## In this checkout\`; where they disagree the more specific one wins). If a level is missing, generate it from the item's recipe the first time the item applies, then run \`agents sync\`. Write only the specifics, never the core, and stage or commit nothing in this repository. An older full copy in \`.agents/skills/<name>/\` that sync reports stays in effect until it's reconciled (\"Legacy full copies\" in the portable-skills concept). The project level goes into the project store; write the checkout level only when this checkout's role needs one (see the repo-checkout-roles concept) and only after the user agrees:"$'\n\n'"$tailored"
   fi
   if [ -n "$skills" ]; then
     block+=$'\n'"**Repo-tailored skills**: these skills have a version tailored to this repository, and it always takes precedence over a global skill with the same name. If a repo version doesn't exist yet, generate it from its recipe the first time the skill applies, then run \`agents sync\`:"$'\n\n'"$skills"
@@ -893,7 +893,7 @@ update_instructions() {
 
 # Makes the project match the given list of items.
 apply() {
-  local -a old=() keep=() pending=() missing=() old_composed=() sorted=()
+  local -a old=() keep=() pending=() missing=() legacy=() old_composed=() sorted=()
   local item mode path conflict n
   while IFS= read -r item; do old+=("$item"); done < <(selected)
   if [ -f "$COMPOSED_FILE" ]; then
@@ -907,6 +907,17 @@ apply() {
   COMPOSE_TMP="$(mktemp -d)"
   trap 'rm -rf "$COMPOSE_TMP"' EXIT
   for item in "$@"; do prepare_item "$item"; done
+  # An older full copy of a tailored skill (from a full-copy recipe, or made by hand) is the
+  # project's own: sync keeps it and composes nothing over it until it's reconciled (docs/model.md).
+  for item in "$@"; do
+    case "$item" in skills/*) ;; *) continue ;; esac
+    [ -n "${SPECIFICS[$item]-}" ] && [ -f "$ROOT/.agents/skills/${item#skills/}/SKILL.md" ] || continue
+    in_list ".agents/skills/${item#skills/}" ${old_composed[@]+"${old_composed[@]}"} && continue
+    # A copy identical to the core (a global skill that got a recipe later) holds nothing of the project's.
+    cmp -s "$ROOT/.agents/skills/${item#skills/}/SKILL.md" "$SRC/$item/SKILL.md" && continue
+    unset 'COMPOSED[$item]'
+    legacy+=("${item#skills/}")
+  done
   scan_tracked ${old[@]+"${old[@]}"} "$@"
 
   for item in ${old[@]+"${old[@]}"}; do
@@ -938,6 +949,18 @@ apply() {
     done
   fi
 
+  # composed.txt is written before the copies as well, so a sync that stops halfway still knows its
+  # own folders and doesn't take them for older full copies next time.
+  if [ -z "$DRY_RUN" ]; then
+    local -a composed_pre=(${old_composed[@]+"${old_composed[@]}"})
+    for item in "$@"; do
+      case "$item" in skills/*) [ -z "${COMPOSED[$item]-}" ] || composed_pre+=(".agents/skills/${item#skills/}") ;; esac
+    done
+    if [ ${#composed_pre[@]} -gt 0 ]; then
+      mkdir -p "$(dirname "$COMPOSED_FILE")"
+      printf '%s\n' "${composed_pre[@]}" | LC_ALL=C sort -u > "$COMPOSED_FILE"
+    fi
+  fi
   for item in "$@"; do
     in_list "$item" ${keep[@]+"${keep[@]}"} && continue
     if ! in_list "$item" ${old[@]+"${old[@]}"} && conflict="$(conflicts "$item")"; then
@@ -951,7 +974,7 @@ apply() {
     case "$item" in
       skills/*|agents/*)
         if [ -n "${SPECIFICS[$item]-}" ]; then
-          [ -n "${COMPOSED[$item]-}" ] || missing+=("$item")
+          [ -n "${COMPOSED[$item]-}" ] || in_list "${item#skills/}" ${legacy[@]+"${legacy[@]}"} || missing+=("$item")
         else
           case "$item" in
             skills/*) is_global_skill "$item" || [ -f "$ROOT/.agents/skills/${item#skills/}/SKILL.md" ] || pending+=("${item#skills/}") ;;
@@ -1013,6 +1036,11 @@ apply() {
     echo
     echo "No level yet, so the core is used as it is: ${missing[*]}"
     echo "Your agent writes the levels from each recipe the first time they're needed, or ask it now: \"write the levels of our tailored skills and subagents\"."
+  fi
+  if [ ${#legacy[@]} -gt 0 ]; then
+    echo
+    echo "Older full copies kept, so core updates don't reach them: ${legacy[*]}"
+    echo "Your agent reconciles each one as \"Legacy full copies\" in the portable-skills concept (skill-anatomy.md) says: its project additions move into the level, the copy moves out of the repository, then agents sync. Or ask it now: \"reconcile our older skill copies\"."
   fi
 
   # The project is set up either way; a list that can't be written only costs the next update.
@@ -1270,9 +1298,10 @@ cmd_check() {
     elif [ -z "${fact[$n/notice]-}" ]; then
       err "skills/$n: SKILL.md must tell agents to prefer the repo version at .agents/skills/$n/SKILL.md"
     fi
-    # A recipe without output is a full-copy recipe; the other format is "output: specifics".
-    [ -z "${fact[$n/recipe-output]-}" ] || [ "${fact[$n/recipe-output]}" = specifics ] \
-      || err "skills/$n: GENERATE.md 'output' must be 'specifics' (or left out for a full-copy recipe)"
+    # The preset's recipes write levels (docs/decisions/0006): a full-copy recipe would stop core
+    # updates from reaching the project. Sync still keeps an older full copy (docs/model.md).
+    [ ! -f "$dir/GENERATE.md" ] || [ "${fact[$n/recipe-output]-}" = specifics ] \
+      || err "skills/$n: GENERATE.md needs 'output: specifics' in its frontmatter - full-copy recipes are retired (docs/decisions/0006)"
     for key in ${fact[$n/key]-}; do
       if in_list "$key" $RUNTIME_CONTROLS; then
         err "skills/$n: '$key' is a runtime control - users opt in via .agents/overrides/<tool>/$n.yaml"
@@ -1357,6 +1386,81 @@ cmd_check() {
       in_list "$n" "${routed[@]}" || err "skills/$n: not in any router - add it to the router for its area"
     done
   fi
+
+  # Workflow composition (docs/decisions/0014), in one pass over the preset's Markdown: every
+  # named skill, reference and concept exists; no skill runs a user-invoked skill as its own step
+  # (it recommends it, or follows the shared reference); no recipe commits what it generates.
+  local -a md_files=() user_skills=()
+  while IFS= read -r f; do md_files+=("$f"); done < <(find "$SRC" "$AGENTS_DIR/tools" -type f -name '*.md')
+  for dir in "$SRC"/skills/*/; do
+    n="${dir%/}"; n="${n##*/}"
+    [ -z "${fact[$n/user-claude]-}" ] || user_skills+=("$n")
+  done
+  while IFS= read -r f; do err "$f"; done < <(find "$SRC" "$AGENTS_DIR/tools" -type f | awk \
+    -v root="$AGENTS_DIR/" -v users=" ${user_skills[*]-} " '
+    function rel(p) { return index(p, root) == 1 ? substr(p, length(root) + 1) : p }
+    function norm(p,   n, i, k, part, out) {
+      n = split(p, part, "/"); k = 0
+      for (i = 1; i <= n; i++) {
+        if (part[i] == "." || part[i] == "") continue
+        if (part[i] == "..") { if (k > 0) k--; continue }
+        out[++k] = part[i]
+      }
+      p = ""; for (i = 1; i <= k; i++) p = p (i > 1 ? "/" : "") out[i]
+      return p
+    }
+    function report(msg) { print f ":" FNR ": " msg }
+    NR == FNR {
+      sub(/\r$/, ""); p = rel($0); have[p] = 1
+      if (match(p, /^(preset\/skills|tools\/[^\/]+\/skills)\/[^\/]+\//)) {
+        s = substr(p, 1, RLENGTH - 1); sub(/.*\//, "", s); known[s] = 1
+      }
+      next
+    }
+    FNR == 1 {
+      f = rel(FILENAME); fence = 0; dir = f; sub(/\/[^\/]*$/, "", dir)
+      recipe = (f ~ /\/GENERATE\.md$/ || f ~ /^preset\/agents\/recipes\//)
+      credits = (f ~ /\/CREDITS\.md$/)
+      # The documented proxy (it starts skills as its workers operator) and the router.
+      proxy = (f ~ /^preset\/skills\/(orchestrate|skill-router)\//)
+      links = (f ~ /\/(SKILL|CONCEPT|GENERATE)\.md$/ || f ~ /^preset\/references\/[^\/]+\.md$/ || f ~ /^preset\/agents\//)
+    }
+    { sub(/\r$/, "") }
+    /^[ \t]*(```|~~~)/ { fence = !fence; next }
+    recipe && (/[Cc]ommit (it|them|the (skill|level|levels|file|files|result|instance))([^a-z]|$)/ || /[Ss]tage (it|them)([^a-z]|$)/ || /git (add|commit)([^a-z]|$)/) && !/[Nn]ever|n\047t |n’t |[Nn]ot |owner asks/ {
+      report("the recipe tells the agent to commit or stage what it generated - end with the Finish of skill-anatomy.md (Tailoring)")
+    }
+    fence || credits || /[Aa]dapted from|[Cc]redits/ { next }
+    {
+      line = $0
+      while (match(line, /`[a-z0-9][a-z0-9-]*` skill/)) {
+        name = substr(line, RSTART + 1, RLENGTH - 8); before = substr(line, 1, RSTART - 1)
+        line = substr(line, RSTART + RLENGTH)
+        if (!(name in known)) { report("names the `" name "` skill, which is not in the preset"); continue }
+        if (proxy || index(users, " " name " ") == 0) continue
+        # Inside double quotes it is said to someone, not done.
+        quoted = substr($0, 1, length($0) - length(line) - RLENGTH); if (gsub(/"/, "", quoted) % 2) continue
+        # Only words of the same sentence count: the part before the name, or "which the user starts" after it.
+        while (match(before, /[.!?:;] /)) before = substr(before, RSTART + 2)
+        after = line; if (match(after, /[.!?;]( |$)/)) after = substr(after, 1, RSTART)
+        if (before ~ /[Uu]ser|[Rr]ecommend|[Ss]uggest|[Oo]ffer|[Tt]ell |[Oo]perator|[Oo]wner|[Hh]uman/ || after ~ /the user start/) continue
+        if (before ~ /([Ww]ith|[Uu]se|[Uu]ses|[Uu]sing|[Rr]un|[Rr]uns|[Vv]ia|[Tt]hrough|[Ff]ollow|[Ff]ollows|[Ff]ollowing|[Ii]nvoke|[Ii]nvokes|[Cc]all|[Cc]alls|[Ss]tart|[Ss]tarts|[Ll]oad|[Ll]oads|section of|steps? of) the $/)
+          report("runs the user-invoked `" name "` skill as a step - recommend it to the user, or follow the reference it uses")
+      }
+      line = $0
+      while (match(line, /~?\/?\.agents\/(references|concepts)\/[A-Za-z0-9_.\/-]+\.md/)) {
+        p = substr(line, RSTART, RLENGTH); line = substr(line, RSTART + RLENGTH)
+        sub(/^~?\/?\.agents\//, "preset/", p)
+        if (!(p in have)) report("points to " p ", which does not exist")
+      }
+      if (!links) next
+      line = $0
+      while (match(line, /\]\([^)#: ]+\.md[)#]/)) {
+        p = substr(line, RSTART + 2, RLENGTH - 3); line = substr(line, RSTART + RLENGTH)
+        p = norm(dir "/" p)
+        if (!(p in have)) report("links to " p ", which does not exist")
+      }
+    }' - ${md_files[@]+"${md_files[@]}"})
 
   # Usage budget (concepts/usage-budget): subagents carry a default model tier, and the skills
   # the agent may start itself take listing space in every session.

@@ -10,7 +10,7 @@ license: MIT
 
 Implement the work the user gives you: a spec, tickets or issues from the tracker, or the decisions settled in this conversation. Build it test-first in small commits, then QA it, review it and fix what the review finds. The issue stays open until the work merges.
 
-**Which skill:** use this one for work described in the issue tracker, a spec file or the conversation. For a task planned by `plan-task` in `.specs/tasks/todo/`, use the `implement-task` skill instead. For a whole spec with many tickets on one integration branch, use the `implement-spec` skill.
+**Which skill:** this one builds tracker issues and specs, and `.specs/` tasks with an inline plan (Quick, or from `planning-and-task-breakdown`; see `specs-workflow.md`). A task with a sub-task plan from `plan-task` is for the `implement-task` skill, and a whole spec with many tickets on one integration branch for the `implement-spec` skill: tell the user which to start, and stop.
 
 The issue tracker and triage label vocabulary are in `.agents/issue-tracker.md`. If that file doesn't exist, generate it first with the issue-tracker recipe: `.agents/references/issue-tracker.md` in the project, else `~/.agents/references/issue-tracker.md`.
 
@@ -18,7 +18,8 @@ The issue tracker and triage label vocabulary are in `.agents/issue-tracker.md`.
 
 - **Tickets or issues you're given:** read each one in full (body and comments) as the tracker guide describes. When a ticket names a parent, read only the parent's sections the ticket points to or the work needs.
 - **"The next ticket" of a parent spec:** take the first **frontier** ticket: an open child of that parent with no open blockers and the `ready-for-agent` label, lowest number first. A ticket with no code left (every criterion is already on the default branch, or only a human step such as a release remains) is not frontier: name it and what it waits on, then take the next one. With no frontier ticket, say so and stop. Name the ticket you picked before you start.
-- **No spec or issue:** the decisions settled in this conversation are the spec. Write them to a file in the OS temp directory, so QA and review can check against them.
+- **A `.specs/` task with an inline plan:** its file is the spec and its steps are the slices. Move it from `todo/` to `in-progress/`, and mark each step `[DONE]` once its commit is in. It moves to `done/` in Finish.
+- **No spec, issue or task:** the work needs its record first (agent-lifecycle rule 11). Write the decisions settled in this conversation as a Quick task (`specs-workflow.md`), so QA and review check against it, and build that.
 - **A pull request:** check out its head branch and push your commits back to it. If the push is refused (a fork that doesn't allow maintainer edits), stop and tell the user.
 
 When two criteria can't both hold (for example, a data shape the ticket names against "no test changes"), ask the user which wins before writing code, and post the answer on the issue. A conflict resolved in silence comes back as a review finding.
@@ -43,7 +44,7 @@ Record the starting commit with `git rev-parse HEAD`. On the default branch, cre
 
 This context wrote the code and shares its blind spots. Dispatch one subagent that uses the `qa` skill, with the starting commit as the fixed point and the spec path or issue as the request. Give it no implementation summary and no expected verdict. Include a running preview's start command, URL, worktree, process ownership and temporary config paths when you have them. Tell it to report back without changing repository files or filing issues. Without subagents, use `qa` yourself and say the run wasn't independent.
 
-Fix each fail test-first with `tdd`, commit the fix like the work, and QA again, passing the prior report, its tested commit, the fix diff and the earlier fails with their steps. Repeat until no fail is left. Name each blocked scenario and what it needs in your final message.
+Fix each fail test-first with `tdd`, commit the fix like the work, and QA again, passing the prior report, its tested commit, the fix diff and the earlier fails with their steps. Repeat until no fail is left, at most 3 rounds (`judged-iteration.md`); a fail still open then blocks readiness and goes to the user with its evidence. Name each blocked scenario and what it needs in your final message.
 
 ## 4. Review and fix
 
@@ -51,21 +52,13 @@ Use the `code-review` skill on the changes since the starting commit, with the s
 
 Fix every verified finding at every severity on this branch, committed like the work. Two kinds go to the user as a question instead: a fix that would reverse something the spec asked for, and a cause outside this repo (an agent, service or library working as designed). A finding you judge not worth fixing also goes to the user. Read [references/finding-questions.md](references/finding-questions.md) before asking one. Post each answer and its reason on the issue: later sessions read the issue, not this chat.
 
-Then run the follow-up verification below.
-
-## Follow-up verification
-
-A fix that changes behavior (a bug or a spec gap) goes test-first through `tdd`. When the review asks for both kinds, fix the structural findings first as `refactor:` commits, then the behavior fixes on top. Once fixes are committed:
-
-1. Run follow-up QA on the affected behavior. A test-only fix needs the affected tests and the follow-up review, not new browser QA of unchanged runtime code.
-2. Use `code-review` on the fix commits only (since the commit before the first fix), passing the prior reports and their checked commits. Every later round uses the previous reviewed commit as its fixed point, not the branch base.
-3. Fix what it reports the same way.
+Then verify the fixes as the review follow-up reference describes: `.agents/references/review-follow-up.md` in the project, else `~/.agents/references/review-follow-up.md`.
 
 ## 5. Finish
 
 Leave each issue you implemented open: a closed issue unblocks the tickets waiting on it, so it closes only when its commits merge into the default branch. The `ship-pr` skill closes it. A pull request stays open for a human to merge.
 
-The work is **ready to ship** only when every review axis completed, every verified P0 and P1 finding is fixed, and every other verified finding is fixed or has a disposition the user explicitly accepted. An unanswered question blocks readiness.
+The work is **ready to ship** only under the readiness rule in `judged-iteration.md`, and this skill is stricter: every review axis completed, every verified P0 and P1 finding is fixed, and every other verified finding is fixed or has a disposition the user explicitly accepted. An unanswered question blocks readiness. A `.specs/` task moves to `done/` only then.
 
 Your final message quotes the verdict line of each review and names every finding code with how it ended: the commit that fixed it, or the question that asks it.
 

@@ -8,7 +8,7 @@ license: MIT
 
 > **Repo version first:** if this repository has `.agents/skills/triage/SKILL.md`, follow that file instead of this one. It's tailored to the repository.
 
-Move issues on the project's issue tracker through a small state machine of triage roles. The outcome for most issues is an **agent brief**: the contract an unattended agent later builds from with the `implement` skill.
+Move issues on the project's issue tracker through a small state machine of triage roles. The outcome for most issues is an **agent brief**: the contract that the `implement` skill later builds from, unattended.
 
 If the repo treats external pull requests as a request surface (the tracker guide says so), triage covers them too: **a PR is an issue with attached code**, with the same roles and states and a few differences marked "for a PR" below. Resolve a bare `#42` to an issue or a PR as the tracker guide describes.
 

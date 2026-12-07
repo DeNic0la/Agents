@@ -552,6 +552,96 @@ check "a level that starts with frontmatter warns" grep -q "starts with frontmat
 check "a level with the repo-version notice warns" grep -q 'holds the "Repo version first" notice' "$TMP/out"
 check "the level is still composed" has "$tb/.claude/agents/smoke-agent.md" "BODY-OF-LEVEL"
 
+echo "== tailored preset skills"
+# A real preset skill, plan-task: its recipe writes levels, an older full copy is kept until it's
+# reconciled, and a core change reaches the composed skill without touching the project's level.
+lp="$TMP/legacy"
+new_repo "$lp"
+check "add plan-task succeeds" agents_in "$lp" add skills/plan-task
+check "plan-task's recipe writes levels" has "$lp/.agents/recipes/skills/plan-task.md" "output: specifics"
+check "plan-task's recipe commits nothing" not grep -qiE "commit it|git (add|commit)" "$lp/.agents/recipes/skills/plan-task.md"
+lname="$(sed -n 's/^name=//p' "$lp/.agents/project")"
+lstore="$HOME/.agents/local/projects/$lname"
+put "$lp/.agents/skills/plan-task/SKILL.md" <<'EOF'
+---
+name: plan-task
+description: An older repo version.
+---
+
+LEGACY-PROJECT-ADDITION
+EOF
+check "sync with an older full copy succeeds" agents_in "$lp" sync
+check "the older full copy is kept" has "$lp/.agents/skills/plan-task/SKILL.md" "LEGACY-PROJECT-ADDITION"
+check "sync names the older full copy" grep -q "Older full copies kept.*plan-task" "$TMP/out"
+check "sync doesn't claim the core is used for it" no_line "No level yet.*plan-task"
+check "the Claude copy is the older full copy" has "$lp/.claude/skills/plan-task/SKILL.md" "LEGACY-PROJECT-ADDITION"
+put "$lstore/skills/plan-task.md" <<'EOF'
+### Critical domains
+LEGACY-PROJECT-ADDITION, now a level.
+EOF
+check "sync with a level and an older full copy succeeds" agents_in "$lp" sync
+check "the older full copy is still there" has "$lp/.agents/skills/plan-task/SKILL.md" "LEGACY-PROJECT-ADDITION"
+check "the level isn't composed over the older full copy" not has "$lp/.agents/skills/plan-task/SKILL.md" "now a level"
+check "composed.txt doesn't claim the older full copy" not grep -qs "plan-task" "$lp/.agents/composed.txt"
+# Reconcile: the copy moves out of the repository, then sync composes the core and the level.
+mkdir -p "$HOME/.agents/local/legacy/$lname"
+mv "$lp/.agents/skills/plan-task" "$HOME/.agents/local/legacy/$lname/plan-task"
+check "sync after reconciling succeeds" agents_in "$lp" sync
+check "the composed plan-task holds the level" has "$lp/.agents/skills/plan-task/SKILL.md" "now a level"
+check "the composed plan-task holds the core" has "$lp/.agents/skills/plan-task/SKILL.md" "Baseline tier"
+check "the composed plan-task keeps the core's references" test -f "$lp/.agents/skills/plan-task/references/stages.md"
+check "sync no longer reports an older full copy" no_line "Older full copies"
+# A core update reaches the composed skill; the level stays.
+cp "$TMP/repo/preset/skills/plan-task/SKILL.md" "$TMP/plan-task-core.md"
+printf '\nCORE-UPDATE-SENTENCE for every project.\n' >> "$TMP/repo/preset/skills/plan-task/SKILL.md"
+check "sync after a core change succeeds" agents_in "$lp" sync
+check "the core change reaches the composed plan-task" has "$lp/.agents/skills/plan-task/SKILL.md" "CORE-UPDATE-SENTENCE"
+check "the core change reaches the Claude copy" has "$lp/.claude/skills/plan-task/SKILL.md" "CORE-UPDATE-SENTENCE"
+check "the level survives the core change" has "$lp/.agents/skills/plan-task/SKILL.md" "now a level"
+check "the core comes before the level" in_order "$lp/.agents/skills/plan-task/SKILL.md" "CORE-UPDATE-SENTENCE" "## In this project" "now a level"
+check "writing the level and syncing leave git status clean" clean "$lp"
+# A lost composed.txt fails safe: the folder is kept as it is and named. The core changes back first,
+# so a recompose would drop the update sentence.
+rm -f "$lp/.agents/composed.txt"
+cp "$TMP/plan-task-core.md" "$TMP/repo/preset/skills/plan-task/SKILL.md"
+check "sync without composed.txt succeeds" agents_in "$lp" sync
+check "a composed folder without composed.txt is kept as it is" has "$lp/.agents/skills/plan-task/SKILL.md" "CORE-UPDATE-SENTENCE"
+check "sync names it as an older full copy" grep -q "Older full copies kept.*plan-task" "$TMP/out"
+# The composed skill holds the copy's addition, so the moved copy goes (reconcile step 4).
+rm -rf "$HOME/.agents/local/legacy"
+# A full copy a former recipe committed: sync keeps it as it is and changes nothing git tracks.
+tq="$TMP/legacy-tracked"
+new_repo "$tq"
+check "add plan-task to a repo with a committed copy succeeds" agents_in "$tq" add skills/plan-task
+put "$tq/.agents/skills/plan-task/SKILL.md" <<'EOF'
+---
+name: plan-task
+description: An older repo version, committed.
+---
+
+TRACKED-LEGACY-ADDITION
+EOF
+git -C "$tq" add -f .agents/skills/plan-task/SKILL.md
+commit_in "$tq" "a former recipe committed its copy"
+cp "$tq/.agents/skills/plan-task/SKILL.md" "$TMP/tracked-copy.md"
+check "sync with a committed copy succeeds" agents_in "$tq" sync
+check "sync names the committed copy" grep -q "Older full copies kept.*plan-task" "$TMP/out"
+check "the committed copy is unchanged" cmp -s "$TMP/tracked-copy.md" "$tq/.agents/skills/plan-task/SKILL.md"
+check "syncing a committed copy leaves git status clean" clean "$tq"
+# A copy identical to the core (a global skill that got a recipe later) is composed over.
+ti="$TMP/legacy-identical"
+new_repo "$ti"
+check "add plan-task to a repo with a core copy succeeds" agents_in "$ti" add skills/plan-task
+mkdir -p "$ti/.agents/skills/plan-task"
+cp "$TMP/repo/preset/skills/plan-task/SKILL.md" "$ti/.agents/skills/plan-task/SKILL.md"
+put "$HOME/.agents/local/projects/$(sed -n 's/^name=//p' "$ti/.agents/project")/skills/plan-task.md" <<'EOF'
+### Critical domains
+IDENTICAL-COPY-LEVEL
+EOF
+check "sync with a core copy succeeds" agents_in "$ti" sync
+check "a core copy isn't reported as an older full copy" no_line "Older full copies"
+check "a core copy is composed over" has "$ti/.agents/skills/plan-task/SKILL.md" "IDENTICAL-COPY-LEVEL"
+
 echo "== exclude block edge cases"
 # A marker without its partner: the file is left alone.
 p6="$TMP/unbalanced"
@@ -754,6 +844,11 @@ EOF
 for stub in maigret textfold fx-ok-bin; do
   printf '#!/usr/bin/env bash\necho "$*" >> "$STUBLOG/%s"\n' "$stub" > "$TMP/stubs-tools/$stub"
 done
+# The tools the shipped Check lines look for on PATH are stubbed too, so the machine's own Mermaid CLI,
+# D2 or Graphviz never decides a run. STUB_ABSENT names the ones that act as not installed.
+for stub in mmdc d2 dot; do
+  printf '#!/usr/bin/env bash\ncase " ${STUB_ABSENT-mmdc d2 dot} " in *" %s "*) exit 127 ;; esac\necho "$*" >> "$STUBLOG/%s"\n' "$stub" "$stub" > "$TMP/stubs-tools/$stub"
+done
 chmod +x "$TMP/stubs-tools"/*
 tools_dir="$TMP/repo/preset/concepts/external-tools"
 pin="$(sed -n 's/^Pinned commit: `\([0-9a-f]*\)`.*/\1/p' "$tools_dir/visualize.md")"
@@ -771,13 +866,25 @@ check "textfold updates with the 7-day cooldown" logged uv 'tool upgrade textfol
 check "update-tools skips pulse-diagnostics with its reason" grep -qx "skipped pulse-diagnostics: the Microsoft Store updates it" "$TMP/out"
 check "an old toolkit fetches the pin" logged git "fetch origin $pin"
 check "an old toolkit checks the pin out detached" logged git "checkout --detach $pin"
+# The predicate the at-pin fetch check below relies on matches the toolkit's own fetch here.
+check "an old toolkit's fetch is logged as its own" logged git "tools/visualize fetch"
 check "an old toolkit installs with the lockfile" logged pnpm "install --frozen-lockfile"
+# The predicate the at-pin checks below rely on matches the toolkit's own install here.
+check "an old toolkit's install is logged as its own" logged pnpm "tools/visualize install"
 check "update-tools updates visualize" grep -qx "updated visualize" "$TMP/out"
+# At the pin, with another pnpm-managed tool installed (Mermaid CLI) and without it. Slidev's workspace
+# calls the pnpm stub too; only the toolkit's own calls count for the toolkit.
 rm -f "$STUBLOG"/*
-STUB_HEAD="$pin" update_tools
-# Other tools (Slidev's pnpm workspace) may call the pnpm stub; only the toolkit's own calls count here.
+STUB_HEAD="$pin" STUB_ABSENT="d2 dot" update_tools
 check "a toolkit at the pin is left alone" not logged pnpm "tools/visualize install"
 check "a toolkit at the pin fetches nothing" not logged git "tools/visualize fetch"
+check "an installed Mermaid CLI is updated" grep -qx "updated mermaid-cli" "$TMP/out"
+check "Mermaid CLI updates through pnpm with the 7-day cooldown" logged pnpm "update -g @mermaid-js/mermaid-cli --config.minimumReleaseAge=10080"
+rm -f "$STUBLOG"/*
+STUB_HEAD="$pin" STUB_ABSENT="mmdc d2 dot" update_tools
+check "a missing Mermaid CLI is skipped" grep -qx "skipped mermaid-cli: not installed" "$TMP/out"
+check "a missing Mermaid CLI is not updated" not logged pnpm "@mermaid-js"
+check "a toolkit at the pin is left alone without Mermaid CLI" not logged pnpm "tools/visualize install"
 
 # Fake tool files: installed, not installed, a failing update, none, the pin, and no network.
 mv "$tools_dir" "$TMP/real-external-tools"
@@ -862,6 +969,34 @@ EOF
   rm -rf "$cc"
 fi
 rm -rf "$TMP/utproj" "$TMP/stubs-tools"
+
+echo "== approval fingerprint"
+# The command specs-workflow.md documents, run as it is written: progress markers leave the
+# fingerprint as it is, any other edit changes it.
+fp_cmd="$(sed -n '/^## Approval fingerprint/,/^## Dispositions report/p' "$TMP/repo/preset/references/specs-workflow.md" | sed -n '/^```bash$/,/^```$/{/^```/d;p;}')"
+check "specs-workflow.md documents one fingerprint command" test "$(printf '%s\n' "$fp_cmd" | grep -c 'git hash-object')" = 1
+printf '%s\n' "${fp_cmd//<task file> <sub-task files>/\"\$@\"}" > "$TMP/fp.sh"
+put "$TMP/fp/task.md" <<'EOF'
+# Add strict mode
+
+### Step 1: parse the flag
+- [ ] the flag parses
+
+#### Phase 1: core
+| Step | Agent |
+|---|---|
+| 01-parse | developer |
+
+**Definition of Done:**
+- [ ] ages over 150 fail
+EOF
+fp() { (cd "$TMP/fp" && bash "$TMP/fp.sh" task.md); }
+fp_a="$(fp)"
+sed -i 's/^### Step 1: parse the flag$/### Step 1: parse the flag [DONE]/; s/^- \[ \] the flag parses$/- [X] the flag parses/; s/^| 01-parse |/| 01-parse [DONE] |/; s/^#### Phase 1: core$/#### Phase 1: core [REVIEWED-ACCEPTED]/' "$TMP/fp/task.md"
+check "the markers were set" grep -q "core \[REVIEWED-ACCEPTED\]" "$TMP/fp/task.md"
+check "progress markers leave the fingerprint as it is" test -n "$fp_a" -a "$fp_a" = "$(fp)"
+sed -i 's/ages over 150 fail/ages over 120 fail/' "$TMP/fp/task.md"
+check "any other edit changes the fingerprint" test "$fp_a" != "$(fp)"
 
 echo "== update"
 # Simulates a pull: the copy becomes a git repo as it is now, then gains a new skill and a

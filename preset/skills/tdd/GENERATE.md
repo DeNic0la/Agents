@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the tdd skill tailored to this repository.
+description: Recipe for the levels of the tdd skill in this repository.
+output: specifics
 ---
 
 # tdd (recipe)
 
-Generate `.agents/skills/tdd/`: a version of the test-first loop that uses this repository's test runner, seams, conventions and gate.
+Write the levels of the tdd skill: this repository's test runner, seams, conventions and gate, for the core's test-first loop.
 
 ## Generate
 
@@ -16,7 +17,6 @@ Generate `.agents/skills/tdd/`: a version of the test-first loop that uses this 
    - The test database or fakes the project uses instead of mocks.
    - The glossary and ADRs.
    - Whether the build rejects unused names (Go, some linters), which shapes how mutations are written.
-2. **Write `SKILL.md`** with frontmatter `name: tdd` and a `description` that leads with when to use it (building or fixing test-first; tests at agreed seams; characterization tests before a refactor). Keep `license: MIT`. Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the global content: what a good test is, seams, anti-patterns and the rules of the loop. Name this repo's commands in "green is the affected seam" and its usual seams under "Seams".
-3. **Copy the supporting files** from the global skill: `scripts/mutate.sh` unchanged, `CREDITS.md` and `NOTICE` unchanged, and `references/`. Rewrite the examples in `references/tests.md` and `references/mocking.md` in this repo's language and test framework. In `references/mutation.md`, add a worked `mutate.sh` call with this repo's test command.
-4. **Keep it small.** `SKILL.md` stays under about 120 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/tdd.md` in the project store): the commands for "green is the affected seam" (one test, one file, one module, the full gate), the usual seams, where tests live and how they are named, the fakes used instead of mocks, and whether unused names fail the build. Add short `###` sections with examples in this repo's language and test framework for tests and mocking, and a worked `mutate.sh` call with this repo's test command for mutation.
+3. **Checkout level** (`.agents/levels/skills/tdd.md`): only what this checkout's role adds, such as a test environment (database, services) only this checkout has.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

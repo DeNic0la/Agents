@@ -1,45 +1,23 @@
 # Memory file formats
 
-## Working memory (`AGENTS.md`)
+All files live in the memory home, outside every repository (see SKILL.md). Every record ends with `As of: dd.mm.yyyy · Source: <where it came from>`, as the knowledge-stores concept asks.
 
-Tables keep it compact. Aim for 50-80 lines, never more than about 100.
+## Store index (`INDEX.md`)
+
+The one file a session reads first; it holds no facts itself, only where to look.
 
 ```markdown
-# Memory
+# Memory index
 
-## Me
-<Name>, <role> on <team>. <One sentence on what I do.>
+Workplace facts, searched on demand (`grep -n -i "<key>" <file>`), never loaded whole.
 
-## People
-| Who | Role |
-|-----|------|
-| **Todd** | Todd Martinez, Finance lead |
-| **Sarah** | Sarah Chen, Engineering (Platform) |
-| **Greg** | Greg Wilson, Sales |
-→ Full list: memory/glossary.md, profiles: memory/people/
-
-## Terms
-| Term | Meaning |
-|------|---------|
-| PSR | Pipeline Status Report |
-| P0 | Drop everything priority |
-| standup | Daily 9am sync |
-→ Full glossary: memory/glossary.md
-
-## Projects
-| Name | What |
-|------|------|
-| **Phoenix** | DB migration, Q2 launch |
-| **Horizon** | Mobile app redesign |
-→ Details: memory/projects/
-
-## Preferences
-- 25-min meetings with buffers
-- Async-first, chat over email
-- No meetings Friday afternoons
+| Store | Holds | Check it when | Key |
+|---|---|---|---|
+| `memory/glossary.md` | terms, acronyms, nicknames, codenames, one line each | a word in the request isn't plain language | the term |
+| `memory/people/` | one record per person | drafting to or about someone | name or nickname |
+| `memory/projects/` | one record per project | work names a project or codename | project name or codename |
+| `memory/context/company.md` | tools, teams, processes | a question about how the company works | the topic |
 ```
-
-If the directory also needs agent instructions, keep them above or below this block in the same file; the memory sections stay as they are.
 
 ## `memory/glossary.md`
 
@@ -95,8 +73,7 @@ Workplace shorthand, acronyms and internal language.
 - Key contact for deal approvals over $500k
 - Works closely with Sales on forecasting
 
-## Notes
-- Cubs fan, likes talking baseball
+As of: 07.12.2026 · Source: the user
 ```
 
 ## `memory/projects/<name>.md`
@@ -118,6 +95,8 @@ Database migration from legacy Oracle to PostgreSQL.
 
 ## Context
 $1.2M budget, 6-month timeline. Critical path for Horizon.
+
+As of: 07.12.2026 · Source: project kickoff notes
 ```
 
 ## `memory/context/company.md`
@@ -147,4 +126,4 @@ $1.2M budget, 6-month timeline. Critical path for Horizon.
 | Ship review | Thursday deploy approval |
 ```
 
-The `**Field:** value` lines and the tables are what the dashboard (`dashboard.html` from the `productivity-start` skill) parses, so keep that shape.
+The `**Field:** value` lines and the tables are what the dashboard (`dashboard.html` from the `productivity-start` skill) parses, so keep that shape. Pick the memory home in the dashboard: it shows `INDEX.md` as the overview and `memory/` as its tabs.

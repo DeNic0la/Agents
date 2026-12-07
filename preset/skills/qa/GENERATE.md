@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the qa skill tailored to this repository.
+description: Recipe for the levels of the qa skill in this repository.
+output: specifics
 ---
 
 # qa (recipe)
 
-Generate `.agents/skills/qa/`: a version of the QA workflow that knows how this repository's program is built, started, seeded and driven.
+Write the levels of the qa skill: how this repository is launched against scratch state, what QA must never touch, and its critical flows, for the core's scenario-driven QA.
 
 ## Generate
 
@@ -15,8 +16,6 @@ Generate `.agents/skills/qa/`: a version of the QA workflow that knows how this 
    - For a web app: the dev server command and port, any existing Playwright or Cypress setup, and the critical user flows.
    - For a terminal program: the environment variables and config paths it reads, so a run can point them at `$DIR`.
    - The request sources: the issue tracker (`.agents/issue-tracker.md`) and spec folders.
-2. **Write `SKILL.md`** with frontmatter `name: qa` and a `description` that leads with when to use it (after implementing a change and before code review; a QA pass or smoke test). Keep `license` and `compatibility`. Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the global process: pin the change and request, write scenarios, launch, run, clean up and report with the same three verdicts. Name this repo's commands and scratch-state setup in step 3.
-3. **Copy the supporting files** from the global skill: `scripts/tui.sh` unchanged, `references/scenarios.md`, and whichever of `references/terminal.md` and `references/browser.md` apply. Add this repo's launch command and seeded state to the driver reference; drop the one that doesn't apply.
-4. **Copy `agents/claude.yaml`** (the `argument-hint`).
-5. **Keep it small.** `SKILL.md` stays under about 120 lines, with no placeholders.
-6. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/qa.md` in the project store): what the user meets, the build and launch commands with the scratch-state setup, what QA must never touch, and a `###` section for the driver that applies (terminal or browser: launch command, seeded state, critical flows). The three verdicts stay the core's.
+3. **Checkout level** (`.agents/levels/skills/qa.md`): only what this checkout's role adds, such as a port only this checkout's preview uses.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.
