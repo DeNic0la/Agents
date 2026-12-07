@@ -32,6 +32,11 @@ test('human paths', () => {
   ]) assert.equal(cls([f(p)]), 'merge:human', p);
 });
 
+test('generic hooks rule: a hooks folder segment outside the human dirs', () => {
+  assert.equal(cls([f('docs/hooks/x.md')]), 'merge:human', 'docs/hooks/x.md');
+  assert.equal(cls([f('preset/skills/x/hooks/y.js')]), 'merge:human', 'preset/skills/x/hooks/y.js');
+});
+
 test('executables', () => {
   for (const p of ['scripts/a.sh', 'x/a.ps1', 'a.psm1', 'a.bat', 'a.cmd']) assert.equal(cls([f(p)]), 'merge:human', p);
   assert.equal(cls([f('preset/skills/x/run', { executable: true })]), 'merge:human');

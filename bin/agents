@@ -1405,7 +1405,7 @@ cmd_check() {
     listing=$((listing + ${#n} + ${#desc})); listing_count=$((listing_count + 1))
     lens+=("$((${#n} + ${#desc})) $n")
     if [ "${#settings_files[@]}" -gt 0 ]; then
-      vals=""; distinct=""; missing_n=0
+      vals=""; distinct=""; missing_n=0; local -a dv=()
       for sf in "${settings_files[@]}"; do
         sfl="${sf#"$AGENTS_DIR"/}"
         val="${override_val[$sf|$n]-}"
@@ -1413,7 +1413,8 @@ cmd_check() {
         vals="$vals${vals:+, }$val in $sfl"
         case " $distinct " in *" $val "*) ;; *) distinct="$distinct $val" ;; esac
       done
-      if [ "$(set -- $distinct; echo $#)" -gt 1 ]; then
+      dv=($distinct)
+      if [ "${#dv[@]}" -gt 1 ]; then
         err "skill $n has different skillOverrides values: $vals - make every settings file agree"
       elif [ "$missing_n" -gt 0 ] && ! in_list "$n" ${listing_exceptions[@]+"${listing_exceptions[@]}"}; then
         err "skill $n is agent-invoked but has no entry in skillOverrides of any settings file, so Claude Code lists its full description - add \"name-only\" to every settings file, or add it to listing_exceptions in bin/agents (see docs/decisions/0002-name-only-skill-listing-and-skill-router.md)"

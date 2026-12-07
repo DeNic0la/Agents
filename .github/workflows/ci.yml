@@ -45,7 +45,7 @@ jobs:
         with:
           name: parity-linux
           path: parity-linux.txt
-          retention-days: 1
+          retention-days: 7
       - run: node --test "tests/*.test.js"
       - run: python3 -m unittest discover -s tests -p "test_*.py"
 
@@ -70,7 +70,15 @@ jobs:
         with:
           name: parity-${{ matrix.shell }}
           path: parity-${{ matrix.shell }}.txt
-          retention-days: 1
+          retention-days: 7
+      - name: installer parity list in copy mode (${{ matrix.shell }})
+        shell: cmd
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/parity.ps1 -Copies -Out parity-${{ matrix.shell }}-copies.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parity-${{ matrix.shell }}-copies
+          path: parity-${{ matrix.shell }}-copies.txt
+          retention-days: 7
 
   # install.sh and install.ps1 can't run on one runner (the bash one needs Linux, the
   # PowerShell one Windows), so each job lists what it installed and this job diffs them.
@@ -87,6 +95,8 @@ jobs:
           for edition in powershell pwsh; do
             echo "== install.sh against install.ps1 in $edition"
             diff -u lists/parity-linux/parity-linux.txt "lists/parity-$edition/parity-$edition.txt" || status=1
+            echo "== install.sh against install.ps1 in $edition, copy mode"
+            diff -u lists/parity-linux/parity-linux.txt "lists/parity-$edition-copies/parity-$edition-copies.txt" || status=1
           done
           [ "$status" = 0 ] && echo "the lists are identical"
           exit "$status"

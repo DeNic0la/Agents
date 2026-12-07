@@ -235,7 +235,16 @@ function skillReport() {
   // A SKILL.md read counts only under an installed skills dir, so a repo checkout's copy doesn't.
   const norm = p => p.replace(/\\/g, '/').toLowerCase();
   const esc = p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const prefixes = dirs.map(d => norm(d).replace(/\/+$/, '')).concat(skillDirs.length ? [] : ['.claude/skills', '.agents/skills']);
+  // Each installed dir is also matched the way a Bash command spells it: ~/, $HOME/, ${HOME}/ when it lies under the home dir, and /c/... for c:/... (Git Bash).
+  const home = norm(os.homedir()).replace(/\/+$/, '');
+  const prefixes = [];
+  for (const d of dirs) {
+    const abs = norm(d).replace(/\/+$/, '');
+    const forms = [abs];
+    if (abs.startsWith(home + '/')) { const rel = abs.slice(home.length); forms.push('~' + rel, '$home' + rel, '${home}' + rel); }
+    for (const f of [...forms]) if (/^[a-z]:\//.test(f)) forms.push('/' + f[0] + f.slice(2));
+    prefixes.push(...forms);
+  }
   const readOnly = new Set();
   for (const t of toolUses.values()) {
     if (!inRange(t.ts)) continue;

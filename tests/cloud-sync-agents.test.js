@@ -431,9 +431,9 @@ test('CK-4: dedupe with read_only writes nothing, counts versions and logs the p
   const res = await run(plat, REPO, 'live', { ...DEDUPE, SYNC_READ_ONLY: 'true' });
   assert.equal(res.code, 0);
   assert.deepEqual(writes(plat), []);
-  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha (1 versions)'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('would keep skill_dup_1 for alpha (1 version)'), res.lines.join('\n'));
   assert.ok(res.lines.includes('would delete skill_dup_2 (5 versions)'), res.lines.join('\n'));
-  assert.ok(res.lines.includes('would delete skill_dup_3 (1 versions)'));
+  assert.ok(res.lines.includes('would delete skill_dup_3 (1 version)'));
   assert.ok(res.lines.some((l) => /plan below assumes the deletions/.test(l)));
   assert.ok(!res.lines.some((l) => /^(kept|deleted) /.test(l)));
 });
@@ -444,7 +444,7 @@ test('CK-4: dedupe keeps the referenced skill and deletes the versions and then 
   plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3'] };
   const res = await run(plat, REPO, 'live', DEDUPE);
   assert.equal(res.code, 0);
-  assert.ok(res.lines.includes('kept skill_dup_1 for alpha'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('kept skill_dup_1 for alpha (1 version)'), res.lines.join('\n'));
   assert.ok(res.lines.includes('deleted skill_dup_2'));
   assert.ok(res.lines.includes('deleted skill_dup_3'));
   const calls = plat.state.calls;
