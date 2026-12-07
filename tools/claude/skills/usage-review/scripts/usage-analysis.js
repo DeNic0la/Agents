@@ -235,7 +235,7 @@ function skillReport() {
   // A SKILL.md read counts only under an installed skills dir, so a repo checkout's copy doesn't.
   const norm = p => p.replace(/\\/g, '/').toLowerCase();
   const esc = p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const prefixes = dirs.map(d => norm(d).replace(/\/+$/, '')).concat(skillDirs.length ? [] : ['.claude/skills', '.agents/skills']);
+  const prefixes = dirs.map(d => norm(d).replace(/\/+$/, ''));
   const readOnly = new Set();
   for (const t of toolUses.values()) {
     if (!inRange(t.ts)) continue;

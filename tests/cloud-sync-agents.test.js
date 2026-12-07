@@ -444,7 +444,7 @@ test('CK-4: dedupe keeps the referenced skill and deletes the versions and then 
   plat.state.versions = { skill_dup_2: ['v1', 'v2', 'v3'] };
   const res = await run(plat, REPO, 'live', DEDUPE);
   assert.equal(res.code, 0);
-  assert.ok(res.lines.includes('kept skill_dup_1 for alpha'), res.lines.join('\n'));
+  assert.ok(res.lines.includes('kept skill_dup_1 for alpha (1 versions)'), res.lines.join('\n'));
   assert.ok(res.lines.includes('deleted skill_dup_2'));
   assert.ok(res.lines.includes('deleted skill_dup_3'));
   const calls = plat.state.calls;
