@@ -57,7 +57,7 @@ If you recommended the chart type, say why in one sentence.
 
 ### 4. Build it
 
-Default to matplotlib with seaborn for static charts. Use plotly when the user wants interactivity (hover, zoom) or an HTML output. Code for the setup, common chart types, number formatting and plotly is in [references/python-patterns.md](references/python-patterns.md) (read when writing the chart code).
+Default to matplotlib with seaborn for static charts. Use plotly when the user wants interactivity (hover, zoom) or an HTML output: read [references/plotly.md](references/plotly.md) first (offline HTML, and PNG export through the installed Chrome). Code for the setup, common chart types, number formatting and plotly is in [references/python-patterns.md](references/python-patterns.md) (read when writing the chart code).
 
 Every chart needs:
 

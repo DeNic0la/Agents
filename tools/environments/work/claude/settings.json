@@ -5,6 +5,7 @@
     "PYTHONUTF8": "1"
   },
   "permissions": {
+    "deny": ["mcp__excalidraw__export_to_excalidraw"],
     "allow": [
       "Read(~/Desktop/FromCitrix/**)"
     ],
@@ -79,6 +80,7 @@
     "schema-design": "name-only",
     "skill-review": "name-only",
     "source-driven-development": "name-only",
+    "slides": "name-only",
     "sprint-planning": "name-only",
     "sql-queries": "name-only",
     "stakeholder-update": "name-only",

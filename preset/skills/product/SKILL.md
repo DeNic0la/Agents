@@ -23,7 +23,7 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 
 - A product problem to think through: `product-brainstorming`. A PRD: `write-spec`. The roadmap: `roadmap-update`. The next sprint: `sprint-planning`.
 - User research to make sense of: `synthesize-research`. Competitors: `competitive-brief`. The numbers: `metrics-review`.
-- Telling people where things stand: `stakeholder-update`.
+- Telling people where things stand: `stakeholder-update`. Slides, a deck or a presentation: `slides`.
 
 ## Skills
 
@@ -37,3 +37,4 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 | competitive-brief | write a competitive analysis brief for competitors or a feature area | agent |
 | metrics-review | review product metrics for trends, a scorecard and recommended actions | agent |
 | stakeholder-update | write a status update tailored to execs, engineering, partners, customers or the board | agent |
+| slides | write a slide deck as Markdown for Slidev and export it locally to PDF or PPTX | agent |

@@ -22,6 +22,9 @@ test('the current pins are read from visualize.md and the Claude settings', () =
   const viz = w.visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/visualize.md'), 'utf8'));
   assert.match(viz.commit, /^[0-9a-f]{40}$/);
   assert.match(viz.label, /^v\d/);
+  const exc = w.visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/excalidraw-mcp.md'), 'utf8'));
+  assert.match(exc.commit, /^[0-9a-f]{40}$/);
+  assert.match(exc.label, /^v\d/);
   const settings = JSON.parse(fs.readFileSync(path.join(root, 'tools/claude/settings.json'), 'utf8'));
   assert.match(w.textfoldRef(settings), /^v\d+\.\d+\.\d+$/);
   // the work environment pins the same ref
@@ -65,22 +68,25 @@ function upstream({ viz = 'ahead', tf = 'ahead' } = {}) {
     'GET /repos/Aaryan1524/Visualize/tags': [{ name: 'v3.2.0' }, { name: 'v3.3.0' }],
     'GET /repos/Aaryan1524/Visualize/commits/': { sha: NEW },
     'GET /repos/Aaryan1524/Visualize/compare/': { status: viz, html_url: 'https://github.com/Aaryan1524/Visualize/compare/x...y', files: [{ filename: 'SKILL.md' }, { filename: 'gallery/a.png' }] },
+    'GET /repos/excalidraw/excalidraw-mcp/tags': [{ name: 'v0.3.2' }, { name: 'v0.4.0' }],
+    'GET /repos/excalidraw/excalidraw-mcp/commits/': { sha: NEW },
+    'GET /repos/excalidraw/excalidraw-mcp/compare/': { status: viz, html_url: 'https://github.com/excalidraw/excalidraw-mcp/compare/x...y', files: [{ filename: 'src/server.ts' }] },
     'GET /repos/chenxiachan/textfold/tags': [{ name: 'v0.10.58' }, { name: 'v0.10.59' }],
     'GET /repos/chenxiachan/textfold/commits/': { sha: NEW },
     'GET /repos/chenxiachan/textfold/compare/': { status: tf, html_url: 'https://github.com/chenxiachan/textfold/compare/x...y', files: [{ filename: '.claude-plugin/marketplace.json' }, { filename: 'tests/t.py' }] },
   });
 }
 
-const pins = { visualize: { commit: PIN, label: 'v3.2.0' }, textfold: 'v0.10.58' };
+const pins = { visualize: { commit: PIN, label: 'v3.2.0' }, excalidraw: { commit: PIN, label: 'v0.3.2' }, textfold: 'v0.10.58' };
 
 test('newer upstream opens one recommendation issue per item, shaped for the dispatcher', async () => {
   const issues = fake({ 'GET /repos/o/r/issues': [], 'POST /repos/o/r/issues': {} });
   const posted = [];
   issues.request = async (m, p, b) => { posted.push(b); return {}; };
   const result = await w.watch({ gh: upstream(), issuesGh: issues, repository: 'o/r', pins, label: 'origin:agent', log: () => {} });
-  assert.deepEqual(result.filed, ['Bump the Visualize pin to v3.3.0', 'Bump the TextFold pin to v0.10.59']);
-  assert.equal(posted.length, 2);
-  const [viz, tf] = posted;
+  assert.deepEqual(result.filed, ['Bump the Visualize pin to v3.3.0', 'Bump the Excalidraw MCP pin to v0.4.0', 'Bump the TextFold pin to v0.10.59']);
+  assert.equal(posted.length, 3);
+  const [viz, , tf] = posted;
   assert.deepEqual(viz.labels, ['origin:agent']);
   const lines = viz.body.split('\n');
   assert.match(lines[0], /^Filed by the weekly pin watch/);
@@ -100,14 +106,14 @@ test('an existing issue with the same title, open or closed, files nothing; a pu
   const posted = [];
   issues.request = async (m, p, b) => { posted.push(b.title); return {}; };
   const result = await w.watch({ gh: upstream(), issuesGh: issues, repository: 'o/r', pins, log: () => {} });
-  assert.deepEqual(posted, ['Bump the TextFold pin to v0.10.59']);
+  assert.deepEqual(posted, ['Bump the Excalidraw MCP pin to v0.4.0', 'Bump the TextFold pin to v0.10.59']);
   assert.deepEqual(result.skipped, ['Bump the Visualize pin to v3.3.0']);
 });
 
 test('a pin at the latest release files nothing, whatever the commits say', async () => {
   const issues = fake({ 'GET /repos/o/r/issues': [] });
   issues.request = async () => { throw new Error('must not post'); };
-  const current = { visualize: { commit: PIN, label: 'v3.3.0' }, textfold: 'v0.10.59' };
+  const current = { visualize: { commit: PIN, label: 'v3.3.0' }, excalidraw: { commit: PIN, label: 'v0.4.0' }, textfold: 'v0.10.59' };
   for (const status of ['identical', 'behind', 'diverged', 'ahead']) {
     const r = await w.watch({ gh: upstream({ viz: status, tf: status }), issuesGh: issues, repository: 'o/r', pins: current, log: () => {} });
     assert.deepEqual(r.filed, [], status);
@@ -119,24 +125,24 @@ test('a newer release is found even when the pin sits past its own release tag (
   const issues = fake({ 'GET /repos/o/r/issues': [] });
   issues.request = async () => ({});
   const r = await w.watch({ gh: upstream({ viz: 'diverged', tf: 'diverged' }), issuesGh: issues, repository: 'o/r', pins, log: () => {} });
-  assert.deepEqual(r.filed, ['Bump the Visualize pin to v3.3.0', 'Bump the TextFold pin to v0.10.59']);
+  assert.deepEqual(r.filed, ['Bump the Visualize pin to v3.3.0', 'Bump the Excalidraw MCP pin to v0.4.0', 'Bump the TextFold pin to v0.10.59']);
 });
 
 test('without a version label on the pin, only a tag that is ahead of it counts', async () => {
   const issues = fake({ 'GET /repos/o/r/issues': [] });
   issues.request = async () => ({});
-  const bare = { visualize: { commit: PIN, label: null }, textfold: 'v0.10.58' };
+  const bare = { visualize: { commit: PIN, label: null }, excalidraw: { commit: PIN, label: 'v0.3.2' }, textfold: 'v0.10.58' };
   const behind = await w.watch({ gh: upstream({ viz: 'behind' }), issuesGh: issues, repository: 'o/r', pins: bare, log: () => {} });
-  assert.deepEqual(behind.filed, ['Bump the TextFold pin to v0.10.59']);
+  assert.deepEqual(behind.filed, ['Bump the Excalidraw MCP pin to v0.4.0', 'Bump the TextFold pin to v0.10.59']);
   const ahead = await w.watch({ gh: upstream({ viz: 'ahead' }), issuesGh: issues, repository: 'o/r', pins: bare, log: () => {} });
-  assert.equal(ahead.filed.length, 2);
+  assert.equal(ahead.filed.length, 3);
 });
 
 test('a dry run posts nothing, and one failing item does not stop the other', async () => {
   const issues = fake({ 'GET /repos/o/r/issues': [] });
   issues.request = async () => { throw new Error('must not post'); };
   const dry = await w.watch({ gh: upstream(), issuesGh: issues, repository: 'o/r', pins, dryRun: true, log: () => {} });
-  assert.equal(dry.filed.length, 2);
+  assert.equal(dry.filed.length, 3);
 
   const broken = upstream();
   const real = broken.paginate;
@@ -144,7 +150,7 @@ test('a dry run posts nothing, and one failing item does not stop the other', as
   const posted = [];
   issues.request = async (m, p, b) => { posted.push(b.title); return {}; };
   const r = await w.watch({ gh: broken, issuesGh: issues, repository: 'o/r', pins, log: () => {} });
-  assert.deepEqual(posted, ['Bump the TextFold pin to v0.10.59']);
+  assert.deepEqual(posted, ['Bump the Excalidraw MCP pin to v0.4.0', 'Bump the TextFold pin to v0.10.59']);
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /Visualize: rate limited/);
 });

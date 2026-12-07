@@ -1,13 +1,38 @@
 ---
 name: diagrams
-description: Use when a diagram should be drawn (architecture, flow, sequence, states, data model), in a reply, a Markdown file, or as a picture for a tracker, wiki, chat or mail. Writes Mermaid and renders it locally with Mermaid CLI. Not for animated explanations (`visualize`) or charts of data (`data-visualization`).
+description: Use when a diagram, a picture of a structure or flow, or any visual output is wanted (architecture, flow, sequence, states, data model, a chart, a slide deck), in a reply, a Markdown file, or as a picture for a tracker, wiki, chat or mail. Decides the tool: Mermaid by default, rendered locally with Mermaid CLI; D2 or Graphviz when Mermaid lays out badly; draw.io only for Confluence; Excalidraw only after the user confirms.
 license: MIT
-compatibility: Rendering needs Mermaid CLI (external-tools concept) and Chrome or Chromium. Writing Mermaid needs nothing.
+compatibility: Rendering needs Mermaid CLI (external-tools concept) and Chrome or Chromium. Writing Mermaid needs nothing. Other tools are loaded on demand.
 ---
 
 # Diagrams
 
-Draws a diagram as Mermaid text and, where the target can't render Mermaid, renders it to a PNG on this machine with `mmdc`. The tool's install, flags and limits are in `~/.agents/concepts/external-tools/mermaid-cli.md`; where it and this skill differ on a flag, `mmdc --help` wins.
+Decides which visualization tool fits, then draws. The default is a diagram as Mermaid text; where the target can't render Mermaid, it is rendered to a PNG on this machine with `mmdc`. The tool's install, flags and limits are in `~/.agents/concepts/external-tools/mermaid-cli.md`; where it and this skill differ on a flag, `mmdc --help` wins.
+
+## Which tool
+
+Decide here, before opening any other file. Every other file loads only when its row applies.
+
+| The request | Use |
+|---|---|
+| Anything not listed below, including a diagram nobody asked to be "visual" | **Mermaid** (this skill). The default. |
+| The user explicitly asks to visualize, animate or show something visually, and it is a mechanism (an engine, a protocol, an algorithm) | the `visualize` skill |
+| The user explicitly asks for a visualization of something else (an architecture, a structure, a landscape) | the richest fitting tool in this table: D2 for an architecture, Graphviz for a large graph, else a rendered Mermaid PNG; Excalidraw only by the rule below |
+| Any diagram that is exported or synced to Confluence | [references/drawio-confluence.md](references/drawio-confluence.md): a `.drawio` file plus an editable PNG. draw.io is for this and for nothing else. |
+| Mermaid laid a diagram out badly: nested architecture with many groups | [references/d2.md](references/d2.md) |
+| Mermaid laid a diagram out badly: a large or tangled graph (dependencies, calls) | [references/graphviz.md](references/graphviz.md) |
+| Slides, a deck, a presentation | the `slides` skill (Slidev) |
+| A chart of data: pick the tool yourself, a static Python chart by default | the `data-visualization` skill |
+| A chart of data that needs hover, zoom or one offline HTML file | `data-visualization`, its `references/plotly.md` |
+| KPIs, filters and a table on one page | the `build-dashboard` skill |
+| The user asks for Excalidraw, or says yes when you offer it | `~/.agents/concepts/external-tools/excalidraw-mcp.md`, after the rules below |
+
+Rules that don't bend:
+
+- **Mermaid first.** Without an explicit request for a visualization (visualize, animate, show visually), use Mermaid: text in the reply or the Markdown file, rendered with `mmdc` only when the target can't render it.
+- **draw.io only for Confluence.** Never for a chat, a repo, a slide or a mail.
+- **Excalidraw only after the user confirms.** You may suggest it once, for a brainstorm or a sketch; the user's yes comes before the server is registered or used, and its schema stays unloaded until then. Never for confidential content: its fonts load from esm.sh and its upload tool is denied.
+- **Confidential content stays local** in every tool: no web renderer, no hosted editor.
 
 ## Target to output
 
@@ -15,8 +40,9 @@ Draws a diagram as Mermaid text and, where the target can't render Mermaid, rend
 |---|---|
 | A reply in the chat | A Mermaid block, or ASCII for a sketch of a few boxes. No tool. |
 | A Markdown file in a repo, or a PR body | A Mermaid block (GitHub renders it). Render only when the user asks for an image. |
-| Jira, Confluence, a chat (Webex, Teams, Slack), a mail or a slide | A PNG rendered locally. |
-| A diagram people edit afterwards | Out of scope: give the Mermaid source and say so. |
+| Jira, a chat (Webex, Teams, Slack), a mail or a slide | A PNG rendered locally. |
+| Confluence | draw.io, see above: a `.drawio` file plus an editable PNG. |
+| A diagram people edit afterwards | The Mermaid source. |
 
 ## Process
 
@@ -70,6 +96,7 @@ Run `mmdc --version`. If it fails, follow the external-tools concept: tell the u
 
 ## Verification
 
+- [ ] The tool was chosen by the table above, not by habit.
 - [ ] The output matches the target (block for a reply or repo file, PNG for a tracker, wiki, chat or mail).
 - [ ] Any rendered diagram parsed with no error.
 - [ ] A PNG was opened and read: not blank, no clipped text.

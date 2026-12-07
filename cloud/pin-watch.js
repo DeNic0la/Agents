@@ -8,6 +8,8 @@
 //
 // Pinned items:
 //   Visualize: the "Pinned commit:" line of preset/concepts/external-tools/visualize.md
+//   Excalidraw MCP: the "Pinned commit:" line of preset/concepts/external-tools/excalidraw-mcp.md
+//     (its version label, e.g. v0.3.2, is the release the pin sits on or past)
 //   TextFold:  extraKnownMarketplaces.textfold.source.ref in tools/claude/settings.json
 // Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node cloud/pin-watch.js [--dry-run]
 // With AGENT_APP_ID and AGENT_APP_PRIVATE_KEY the issues are filed as the agent identity; without
@@ -25,10 +27,19 @@ const MAX_FILES = 40;
 const ITEMS = [
   {
     key: 'visualize',
+    commitPinned: 'preset/concepts/external-tools/visualize.md',
     name: 'Visualize',
     upstream: 'Aaryan1524/Visualize',
     paths: ['SKILL.md', 'references/', 'scripts/', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'],
     how: 'Follow "Bumping the pin" in `preset/concepts/external-tools/visualize.md`: read the diff, run `agents audit` on a partial clone of the candidate, check the `visualize` skill still matches, then change `Pinned commit:` and the audit date.',
+  },
+  {
+    key: 'excalidraw',
+    commitPinned: 'preset/concepts/external-tools/excalidraw-mcp.md',
+    name: 'Excalidraw MCP',
+    upstream: 'excalidraw/excalidraw-mcp',
+    paths: ['src/', 'scripts/', 'package.json', 'pnpm-lock.yaml'],
+    how: 'Follow the audit in `preset/concepts/external-tools/excalidraw-mcp.md`: read the diff (network calls, install scripts, the tool list), run `agents audit` on a checkout of the candidate, check the deny rule still names the upload tool, then change `Pinned commit:` and the audit date.',
   },
   {
     key: 'textfold',
@@ -60,7 +71,7 @@ function latestTag(tags) {
   return best ? best.name : null;
 }
 
-// The pinned commit and its version label from visualize.md.
+// The pinned commit and its version label from a tool file (visualize.md, excalidraw-mcp.md).
 function visualizePin(markdown) {
   const m = /^Pinned commit: `([0-9a-f]{40})`(?: \((v[\w.]+))?/m.exec(markdown);
   return m ? { commit: m[1], label: m[2] || null } : null;
@@ -140,7 +151,8 @@ async function candidateFor(gh, item, base, baseVersion) {
 function currentPins() {
   const viz = visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/visualize.md'), 'utf8'));
   const ref = textfoldRef(JSON.parse(fs.readFileSync(path.join(root, 'tools/claude/settings.json'), 'utf8')));
-  return { visualize: viz, textfold: ref };
+  const exc = visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/excalidraw-mcp.md'), 'utf8'));
+  return { visualize: viz, excalidraw: exc, textfold: ref };
 }
 
 // Runs the watch. `gh` reads upstream, `issuesGh` reads and writes this repository's issues.
@@ -153,14 +165,14 @@ async function watch({ gh, issuesGh, repository, pins, dryRun = false, label = n
     try {
       const pin = pins[item.key];
       if (!pin) throw new Error(`no pin found for ${item.name}`);
-      const base = item.key === 'visualize' ? pin.commit : pin;
-      const current = item.key === 'visualize' ? `\`${pin.commit}\`${pin.label ? ` (${pin.label})` : ''}` : `\`${pin}\``;
-      const c = await candidateFor(gh, item, base, item.key === 'visualize' ? pin.label : pin);
+      const base = item.commitPinned ? pin.commit : pin;
+      const current = item.commitPinned ? `\`${pin.commit}\`${pin.label ? ` (${pin.label})` : ''}` : `\`${pin}\``;
+      const c = await candidateFor(gh, item, base, item.commitPinned ? pin.label : pin);
       if (!c) { log(`${item.name}: up to date`); continue; }
       const title = issueTitle(item, c.version);
       if (existing.has(title)) { log(`${item.name}: issue "${title}" exists`); result.skipped.push(title); continue; }
       const body = issueBody({
-        item, current, candidate: item.key === 'visualize' ? `\`${c.commit}\`` : `\`${c.version}\``, version: c.version, compareUrl: c.compareUrl, files: c.files,
+        item, current, candidate: item.commitPinned ? `\`${c.commit}\`` : `\`${c.version}\``, version: c.version, compareUrl: c.compareUrl, files: c.files,
       });
       if (dryRun) { log(`would open: ${title}`); result.filed.push(title); continue; }
       await issuesGh.request('POST', `/repos/${repository}/issues`, { title, body, ...(label ? { labels: [label] } : {}) });

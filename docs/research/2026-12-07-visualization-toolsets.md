@@ -1,5 +1,7 @@
 # Visualization toolsets: options to choose between
 
+> **Decision:** [0012](../decisions/0012-visualization-toolset.md) chose from these options: Mermaid by default, draw.io only for Confluence, Graphviz and D2 as on-demand references, Slidev as the `slides` skill, Plotly through a reference, and Excalidraw as an on-demand MCP server after the user confirms.
+
 Written 2026-12-07 from [the visualization research](2026-12-07-visualization-agents.md); every item's facts and sources are in its Candidates table and "Settled" list, linked below only where a claim needs them. **Inference** marks my own reasoning. Sizes are release asset sizes read from the GitHub releases API.
 
 **Baseline being adopted in a parallel pull request:** Mermaid CLI as an external tool plus a new agent-invoked `diagrams` skill. It sits on the existing `visualize` and `data-visualization` skills. Mermaid CLI needs a Chromium via Puppeteer and can reuse the Chrome Visualize already needs ([research](2026-12-07-visualization-agents.md#what-to-adopt)).
