@@ -32,7 +32,7 @@ Needs Node.js 20 or later, pnpm and Chrome or Chromium (Visualize needs the same
    Alternative without a file: set `PUPPETEER_EXECUTABLE_PATH` to the same path.
 3. Verify with a render, not only the version (see Run).
 
-Update: the cooldown (10080 minutes, 7 days) skips a release younger than a week, as the Python tools do; pnpm enforces it strictly, so an update that finds nothing old enough fails and shows as a warning. Without a browser on the machine, install one per its own docs; it needs a separate yes.
+Cooldown: the update's cooldown (10080 minutes, 7 days) skips a release younger than a week, as the Python tools do; pnpm enforces it strictly, so an update that finds nothing old enough fails and shows as a warning. Without a browser on the machine, install one per its own docs; it needs a separate yes.
 
 ## Run
 
