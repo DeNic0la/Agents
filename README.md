@@ -123,7 +123,7 @@ Kind is `tailored` (projects generate their own version) or `global` (projects g
 | research | research a question against primary sources and save the cited findings as one Markdown file | agent | tailored |
 | prototype | build a throwaway prototype that answers one logic or UI design question | agent | tailored |
 | teach | learn a topic over several sessions in a teaching workspace | user | tailored |
-| visualize | explain an object, machine, algorithm or protocol as an animated, step-through offline HTML page | user | global |
+| visualize | explain an object, machine, algorithm or protocol as an animated, step-through offline HTML page | agent | global |
 | **Design** | | | |
 | design | pick the skill for shaping the domain language, the architecture or an interface (router) | user | global |
 | domain-modeling | sharpen the project's language (`GLOSSARY.md`) and record decisions (ADRs) | agent | tailored |

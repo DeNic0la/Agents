@@ -1,2 +1,1 @@
-disable-model-invocation: true
 argument-hint: "<topic> [--engine A|C] [--no-voice] | publish <slug>"
