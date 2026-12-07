@@ -2577,8 +2577,8 @@
 
         memoryData = { claudeMd: null, memoryFiles: [], memoryDirs: {} };
 
-        // Working memory: AGENTS.md, else CLAUDE.md.
-        for (const memoryFileName of ['AGENTS.md', 'CLAUDE.md']) {
+        // Overview: the memory home's INDEX.md; AGENTS.md or CLAUDE.md from an older setup.
+        for (const memoryFileName of ['INDEX.md', 'AGENTS.md', 'CLAUDE.md']) {
           try {
             const claudeFileHandle = await memoryDirHandle.getFileHandle(memoryFileName);
             const file = await claudeFileHandle.getFile();

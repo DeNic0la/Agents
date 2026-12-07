@@ -45,7 +45,7 @@ A skill whose name plainly fits the step at hand can be used directly, without r
 | data | a data question, from one query to a shared dashboard |
 | product | product work: specs, roadmaps, sprints, research and updates |
 | support | customer support: triage, research, replies and knowledge base articles |
-| productivity | the user's own tasks and working memory |
+| productivity | the user's own tasks and workplace memory |
 | agent-setup | improving the agent itself: its skills, instructions, context, prompts and usage |
 
 ## Red flags

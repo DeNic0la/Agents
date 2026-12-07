@@ -16,21 +16,21 @@ Before dispatching anything, work through:
 
 Then decide:
 
-- **Fix tier:** higher or lower than the tier that built the step, and possibly different per step.
+- **Fix tier:** higher or lower than the tier that built the step, and possibly different per step. Running a narrow fix below the step's tier is this skill's named exception to the escalation rules in `model-tiers.md`.
 - **Fix scope:** which steps to re-dispatch. Never re-dispatch a sound step; that's how good work gets destroyed.
-- **Re-review tier:** at least the phase's reviewer tier. If you escalated the fix because the phase was structurally wrong, escalate the review too: the tier that let the defect through is no check.
+- **Re-review tier:** as `model-tiers.md` pairs it: the highest tier among the phase's steps as they now stand, the re-dispatched ones included. Raise it beyond that only when the reviewer let a clear defect through or scored against the wrong criteria; a failure it caught is no reason.
 
 Record the reasoning and the decision for the final report.
 
 ## Two anchor cases
 
-A phase of three steps, all built at `fast`, reviewer `standard`, fails review.
+A phase of three steps, all built at `standard`, reviewer `standard`, fails review.
 
-- **The whole phase failed.** High findings in all three steps, `requires_phase_rework: true`, the phase's shared abstraction is wrong. Blast radius is the phase, depth structural, coupling total, and `fast` hit its ceiling. Re-dispatch all three steps at `standard` (or `deep` if the abstraction is hard) and re-review at `deep`.
-- **One step failed.** One High finding, `affected_steps: [02b-token-service]`, no rework needed, the other steps clean: a missed edge case, not a design failure. Re-dispatch only `02b-token-service`, still at `fast`, with its issues; leave the others untouched; re-review at `standard`.
+- **The whole phase failed.** High findings in all three steps, `requires_phase_rework: true`, the phase's shared abstraction is wrong. Blast radius is the phase, depth structural, coupling total, and `standard` misunderstood the work. Re-dispatch all three steps at `deep` and re-review at `deep`, the producers' new tier.
+- **One step failed.** One High finding, `affected_steps: [02b-token-service]`, no rework needed, the other steps clean: a missed edge case, not a design failure. Re-dispatch only `02b-token-service`, still at `standard`, with its issues; leave the others untouched; re-review at `standard`.
 
 Everything else (mixed tiers, failures only in tests, a second failure, two coupled steps out of five) is derived the same way: scope, depth, coupling, severity, ceiling.
 
 ## Then
 
-Re-dispatch with the fix brief, wait for every re-dispatched step, and re-review the same phase with the union of all reported paths. Repeat until the phase passes or `MAX_ITERATIONS` is reached; then log "Phase N did not pass after M iterations (final score X)" and continue with the next phase.
+Re-dispatch with the fix brief, wait for every re-dispatched step, and re-review the same phase with the union of all reported paths. Repeat until the phase passes or `MAX_ITERATIONS` is reached; then the phase is FAILED: log "Phase N did not pass after M iterations (final score X)", stop, and let the owner decide (SKILL.md, step 3.4). The next phase doesn't start.

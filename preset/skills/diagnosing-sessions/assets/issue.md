@@ -51,4 +51,4 @@ The evidence below shows involvement; it doesn't establish cause.
 Session id(s): <ids>. Local archive: <path, redaction level <level> | none built>. Attached bundle: <attach only after approval>. Involvement per the diagnosis report: <possible | likely>, with evidence at <transcript lines>. This report doesn't propose a fix.
 
 ---
-Filed with the `diagnosing-sessions` skill. The filing model and harness are under "Who's filing"; the diagnosed session's environment is in the Environment table.
+Filed by the `diagnosing-sessions` skill. The filing model and harness are under "Who's filing"; the diagnosed session's environment is in the Environment table.

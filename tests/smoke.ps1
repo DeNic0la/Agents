@@ -594,6 +594,52 @@ Review: other-model, 2026-11-16, agreed: fine
     Test-That 'a level with the repo-version notice warns' ([bool]($Out -match 'holds the "Repo version first" notice'))
     Test-That 'the level is still composed' (Test-Has "$tb\.claude\agents\smoke-agent.md" 'BODY-OF-LEVEL')
 
+    Write-Host '== tailored preset skills (agents through the Git Bash shim)'
+    # A real preset skill: an older full copy is kept until it's reconciled, then the core and the level compose.
+    $lp = Join-Path $Tmp 'legacy'
+    New-Repo $lp
+    Test-That 'add plan-task succeeds' (Invoke-Agents $lp @('add', 'skills/plan-task'))
+    Test-That "plan-task's recipe writes levels" (Test-Has "$lp\.agents\recipes\skills\plan-task.md" 'output: specifics')
+    $lname = ((Read-Text "$lp\.agents\project") -split "`n" | Where-Object { $_ -like 'name=*' }) -replace '^name=', ''
+    Write-Lf "$lp\.agents\skills\plan-task\SKILL.md" "---`nname: plan-task`ndescription: An older repo version.`n---`n`nLEGACY-PROJECT-ADDITION`n"
+    Test-That 'sync with an older full copy succeeds' (Invoke-Agents $lp @('sync'))
+    Test-That 'the older full copy is kept' (Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'LEGACY-PROJECT-ADDITION')
+    Test-That 'sync names the older full copy' ([bool]($Out -match 'Older full copies kept.*plan-task'))
+    Write-Lf "$HomeDir\.agents\local\projects\$lname\skills\plan-task.md" "### Critical domains`nLEGACY-PROJECT-ADDITION, now a level.`n"
+    Test-That 'sync with a level and an older full copy succeeds' (Invoke-Agents $lp @('sync'))
+    Test-That 'the level is not composed over the older full copy' (-not (Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'now a level'))
+    $legacyDir = "$HomeDir\.agents\local\legacy\$lname"
+    New-Item -ItemType Directory -Force -Path $legacyDir | Out-Null
+    Move-Item -LiteralPath "$lp\.agents\skills\plan-task" -Destination "$legacyDir\plan-task"
+    Test-That 'sync after reconciling succeeds' (Invoke-Agents $lp @('sync'))
+    Test-That 'the composed plan-task holds the level and the core' ((Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'now a level') -and (Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'Baseline tier'))
+    Test-That 'the Claude copy of plan-task holds the level' (Test-Has "$lp\.claude\skills\plan-task\SKILL.md" 'now a level')
+    Test-That 'reconciling and syncing leave git status clean' (Test-Clean $lp)
+    # A core update reaches the composed skill; the level stays.
+    $coreFile = "$preset\skills\plan-task\SKILL.md"
+    $coreText = Read-Text $coreFile
+    Write-Lf $coreFile ($coreText + "`nCORE-UPDATE-SENTENCE for every project.`n")
+    Test-That 'sync after a core change succeeds' (Invoke-Agents $lp @('sync'))
+    Test-That 'the core change reaches the composed plan-task' (Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'CORE-UPDATE-SENTENCE')
+    Test-That 'the core change reaches the Claude copy' (Test-Has "$lp\.claude\skills\plan-task\SKILL.md" 'CORE-UPDATE-SENTENCE')
+    Test-That 'the level survives the core change' (Test-Has "$lp\.agents\skills\plan-task\SKILL.md" 'now a level')
+    Test-That 'sync no longer reports an older full copy' (-not [bool]($Out -match 'Older full copies'))
+    [System.IO.File]::WriteAllText($coreFile, $coreText)
+    # The composed skill holds the copy's addition, so the moved copy goes (reconcile step 4).
+    Remove-Item -LiteralPath "$HomeDir\.agents\local\legacy" -Recurse -Force
+    # A full copy a former recipe committed: sync keeps it as it is and changes nothing git tracks.
+    $tq = Join-Path $Tmp 'legacy-tracked'
+    New-Repo $tq
+    Test-That 'add plan-task to a repo with a committed copy succeeds' (Invoke-Agents $tq @('add', 'skills/plan-task'))
+    $trackedCopy = "---`nname: plan-task`ndescription: An older repo version, committed.`n---`n`nTRACKED-LEGACY-ADDITION`n"
+    Write-Lf "$tq\.agents\skills\plan-task\SKILL.md" $trackedCopy
+    Invoke-Native git @('-C', $tq, 'add', '-f', '.agents/skills/plan-task/SKILL.md') | Out-Null
+    Invoke-Commit $tq 'a former recipe committed its copy'
+    Test-That 'sync with a committed copy succeeds' (Invoke-Agents $tq @('sync'))
+    Test-That 'sync names the committed copy' ([bool]($Out -match 'Older full copies kept.*plan-task'))
+    Test-That 'the committed copy is unchanged' ((Read-Text "$tq\.agents\skills\plan-task\SKILL.md") -eq $trackedCopy)
+    Test-That 'syncing a committed copy leaves git status clean' (Test-Clean $tq)
+
     Write-Host '== exclude block edge cases (agents through the Git Bash shim)'
     # A marker without its partner: the file is left alone.
     $p6 = Join-Path $Tmp 'unbalanced'

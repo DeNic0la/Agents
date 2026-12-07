@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the writing-for-agents skill tailored to this repository.
+description: Recipe for the levels of the writing-for-agents skill in this repository.
+output: specifics
 ---
 
 # writing-for-agents (recipe)
 
-Generate `.agents/skills/writing-for-agents/`: a version of the agent-document writing reference grounded in this repository's own instruction files, skills and pointers.
+Write the levels of the writing-for-agents skill: this repository's own instruction files, skills and pointers, for the core's agent-document writing guidance.
 
 ## Generate
 
@@ -13,17 +14,6 @@ Generate `.agents/skills/writing-for-agents/`: a version of the agent-document w
    - The always-loaded pointers: lines in `AGENTS.md`/`CLAUDE.md` and skill descriptions. Note which are weakly worded, duplicated or stale.
    - The project's shared vocabulary: terms in a glossary, README or domain docs that could serve as leading words.
    - Which concepts the project follows (`.agents/concepts/`).
-2. **Write `SKILL.md`** with frontmatter `name: writing-for-agents` and a `description` that leads with when to use it (creating or editing any document an agent reads here, or one being ignored or growing long). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Sections, each illustrated with this repo's files where one fits:
-   - **Context pointers:** what the material is plus one trigger per branch; front-load the leading word.
-   - **The two loads:** context load versus cognitive load.
-   - **Information hierarchy:** in-file step, in-file reference, disclosed reference; progressive disclosure, co-location and sprawl.
-   - **Steps and completion criteria:** clarity and demand.
-   - **When to split:** by sequence and by invocation.
-   - **Leading words** and **negation**: prompt the positive.
-   - **Pruning:** single source of truth, environment as source of truth, relevance, sediment, no-ops.
-3. **Put details in supporting files** under `references/`, each with a "read when" line in `SKILL.md`:
-   - skill mechanics: the invocation choice (user-invoked is not a security boundary), splitting by invocation and router skills, with the adapter rules from the portable-skills concept linked rather than restated
-   - prompt patterns and persuasion principles, copied from the global skill; adapt the examples to the prompts this repo's agents and LLM calls actually use, if any
-   - optionally, an audit of this repo's always-loaded pointers with suggested rewrites
-4. **Keep it small.** `SKILL.md` stays under about 200 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/writing-for-agents.md` in the project store): the agent documents here and the concepts the project follows, the shared vocabulary that can serve as leading words, and, optionally, a short audit of the always-loaded pointers with suggested rewrites. If this repo's agents and LLM calls use prompts, a short `###` section adapting the core's prompt-pattern examples to them.
+3. **Checkout level** (`.agents/levels/skills/writing-for-agents.md`): only what this checkout's role adds, such as pointers that exist only in this checkout's local instruction files.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

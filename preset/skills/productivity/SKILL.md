@@ -1,6 +1,6 @@
 ---
 name: productivity
-description: Pick the skill for the user's own tasks and working memory.
+description: Pick the skill for the user's own tasks and workplace memory.
 license: MIT
 metadata:
   router: "true"
@@ -27,7 +27,7 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 
 | Skill | Use it to | Invoked by |
 |---|---|---|
-| productivity-start | set up TASKS.md, working memory and the dashboard, and learn the user's shorthand | user |
+| productivity-start | set up TASKS.md, the memory home and the dashboard, and learn the user's shorthand | user |
 | productivity-update | sync tasks from trackers, triage stale ones, and fill memory gaps | user |
 | task-management | keep the user's personal todos in TASKS.md | agent |
-| memory-management | decode and remember workplace shorthand in working memory and `memory/` | agent |
+| memory-management | decode and remember workplace shorthand in private stores outside every repository | agent |

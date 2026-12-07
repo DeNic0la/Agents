@@ -4,7 +4,7 @@ All work ends in Finish, from any state. First name how it ended, then work thro
 
 | Ending | When |
 |---|---|
-| **Done** | Review is clean and the user chose no (more) Polish |
+| **Done** | Review passed (the readiness rule in `judged-iteration.md` holds) and the user chose no (more) Polish |
 | **Answered** | Explore, Discovery or Research ended without anything to build |
 | **Abandoned** | the user stops the work ("forget it", "let's not") |
 | **Paused** | the session ends, or the user switches topics mid-way |
@@ -18,14 +18,14 @@ All work ends in Finish, from any state. First name how it ended, then work thro
 |---|---|---|---|
 | Summary: what was reached, which files changed | ✓ | ✓ | ✓ |
 | Working tree: no half-applied edits, and a clear statement of what is uncommitted | ✓ | ✓, and ask whether to revert or keep; never revert without asking | ✓ |
-| Task: confirm it's in `.specs/tasks/done/` | ✓ | – | – |
+| Task: confirm it's in `.specs/tasks/done/` and the readiness rule (`judged-iteration.md`) held; list every accepted or deferred finding | ✓ | – | – |
 | Task: ask whether to delete it (the file and its `sub-tasks/` folder) or leave it in `draft/` or `todo/` | – | ✓ | – |
-| Task: leave it where it is, with markers and checkboxes only for verified work (the `checkpoint` skill) | – | – | ✓ |
-| Handoff document in the OS temp folder, the only place the lifecycle state may be written (the `handoff` skill) | – | – | ✓ |
+| Task: leave it where it is, with markers and checkboxes only for verified work, as `specs-workflow.md` allows (what the `checkpoint` skill does when the user starts it) | – | – | ✓ |
+| Handoff document in the OS temp folder, the only place the lifecycle state may be written: write it as the `handoff.md` reference says (what the `handoff` skill does when the user starts it) | – | – | ✓ |
 | Blocker: what exactly is missing and who can provide it | – | – | ✓ blocked only |
-| Off-goal notes: list them, one line each, and offer to capture any as a draft task (`add-task`) | ✓ | ✓ | ✓ |
+| Off-goal notes: list them, one line each, and offer to capture any as a draft task (in the task-file format of `specs-workflow.md`) | ✓ | ✓ | ✓ |
 | Ship: offer a commit, a PR or a merge; the user decides | ✓ | – | offer a commit |
-| Retro (the `retro` skill), only if something went badly | optional | optional | – |
+| Retro: recommend the `retro` skill to the user, only if something went badly | optional | optional | – |
 
 A trivial change (rule 9) has no task, so the task rows don't apply to it.
 

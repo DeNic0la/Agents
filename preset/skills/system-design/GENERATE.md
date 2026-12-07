@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the system-design skill tailored to this repository.
+description: Recipe for the levels of the system-design skill in this repository.
+output: specifics
 ---
 
 # system-design (recipe)
 
-Generate `.agents/skills/system-design/`: a version of the system design skill that starts from this repository's existing architecture, stack and design doc conventions.
+Write the levels of the system-design skill: this repository's existing architecture, stack and design doc conventions, for the core's design process.
 
 ## Generate
 
@@ -14,7 +15,6 @@ Generate `.agents/skills/system-design/`: a version of the system design skill t
    - Where design docs and ADRs live, and their format. Use those locations instead of `docs/specs/` and `docs/adr/` when they exist.
    - Known non-functional requirements: SLOs, traffic numbers, data volumes, compliance rules.
    - `GLOSSARY.md` and the bounded contexts, if the project has them.
-2. **Write `SKILL.md`** with frontmatter `name: system-design` and a `description` that leads with when to use it (designing a system or major component from requirements). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the process (requirements, load estimate, high-level design, deep dive, scale and reliability, trade-offs, what to revisit, write the doc); state this repo's existing components and constraints as the starting point, and its design doc location.
-3. **Write `references/design-doc.md`** in the shape of this repo's existing design docs, or copy the global template if there are none.
-4. **Keep it small.** `SKILL.md` stays under about 100 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/system-design.md` in the project store): the existing components and constraints as the starting point, the known non-functional requirements, the design doc and ADR locations, and a short `###` section with the shape of this repo's existing design docs, or a pointer to one of them.
+3. **Checkout level** (`.agents/levels/skills/system-design.md`): only what this checkout's role adds, such as a local environment that differs from the documented platform.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

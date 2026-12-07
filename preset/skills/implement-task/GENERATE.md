@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the implement-task skill tailored to this repository.
+description: Recipe for the levels of the implement-task skill in this repository.
+output: specifics
 ---
 
 # implement-task (recipe)
 
-Generate `.agents/skills/implement-task/`: a version of the step-and-phase implementation workflow that knows this repository's commands, agents and quality bar.
+Write the levels of the implement-task skill: what green means in this repository, its definition of done, agents and defaults, for the core's phased build of a planned task.
 
 ## Generate
 
@@ -14,8 +15,6 @@ Generate `.agents/skills/implement-task/`: a version of the step-and-phase imple
    - Which agents are installed for the project beyond the preset's, and any project reviewer agent to use instead of `code-reviewer`.
    - Its preferred threshold and iteration limit, and git conventions (whether agents may commit per phase).
 2. **Add the shared references** with `agents add references/specs-workflow.md references/model-tiers.md references/judged-iteration.md`.
-3. **Write `SKILL.md`** with frontmatter `name: implement-task` and a one-line `description` for the human (it's user-invoked). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the global skill's sections (vocabulary, arguments, workflow, human checkpoints, rules, report), with this repo's commands and defaults filled in.
-4. **Copy `references/briefs.md`, `fixing.md` and `modes.md`**, adapting the briefs to name this repo's commands.
-5. **Copy both adapters** from the global skill so it stays user-invoked: `agents/claude.yaml` and `agents/openai.yaml`.
-6. **Keep it small.** `SKILL.md` stays under about 120 lines, with no placeholders.
-7. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+3. **Project level** (`skills/implement-task.md` in the project store): the commands that make a phase green, the definition-of-done file, the project's own agents and reviewer, its threshold and iteration limit (never one that lets a FAILED phase pass), and whether agents commit per phase.
+4. **Checkout level** (`.agents/levels/skills/implement-task.md`): only what this checkout's role adds, such as a test database only this checkout may use.
+5. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

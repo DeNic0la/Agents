@@ -43,8 +43,29 @@ With `THRESHOLD` (the target) and `FLOOR` (3.0, or the skill's own floor):
 
 Each retry passes the evaluator's issues for that unit verbatim and the full report's path, and asks for those issues to be fixed, not for a rewrite. Re-evaluate against the **same** criteria (never regenerate them mid-unit). Choose the retry's model tier per the escalation rules in `model-tiers.md`.
 
-When the retry budget runs out, the skill says whether to stop and ask the user (when later work builds on this unit) or to proceed with a warning (when it doesn't).
+Every loop has a budget: the skill's `MAX_ITERATIONS`, 3 unless the user passes another. `unlimited` only when the user passes it, and the `deep` ceiling in `model-tiers.md` still ends escalation.
+
+## Out of retries
+
+A unit whose budget runs out without a PASS or ACCEPTED is **FAILED**: an exhausted budget is never a passing check. Keep its evidence (every score, the open issues, the report paths).
+
+- **Dependent work stops.** Nothing that builds on a FAILED unit starts, and the work it belongs to can't become ready. Units that don't build on it may still run.
+- **The owner decides.** Show the requirements, each attempt's score and the open issues, and offer: more guidance and a retry, one tier higher (unless already at the ceiling), changed requirements, accepting the named open findings, or stopping with partial progress. Wait for the choice.
+- **An accepted exception stays visible.** Only the owner can accept a FAILED unit's findings, and only by naming them. Acceptance covers Medium and Low findings: a Critical or High one (P0, P1) is fixed, or the owner changes the requirements it was judged against. The unit is OWNER-ACCEPTED only when no Critical or High finding is left open and the owner has accepted every other open one by name. Record each one the way the work record says (for a task: the `[REVIEWED-ACCEPTED]` marker and the dispositions report in `specs-workflow.md`) and list it in the final report.
+- **Changed requirements go back through the lifecycle.** The executor doesn't edit the criteria it's judged against: the change is made in the work record through Refine or Plan and Confirm (agent-lifecycle rule 6), and the unit is then evaluated again against the changed requirements.
+
+## Readiness
+
+One rule for every executor. Work is **ready** (a phase passes on to the next, a task moves to `done/`, a branch is ready to ship) only when:
+
+1. every required check (build, lint, tests, the Definition of Done) is green;
+2. every required review ran and its unit is PASS, ACCEPTED or OWNER-ACCEPTED; none is FAILED, and none was skipped unless the user asked;
+3. no Critical or High finding (P0 or P1) is open;
+4. every other finding is fixed or has a disposition: carried forward (a Low one from a PASS unit, or a Low or Medium one from an ACCEPTED unit), accepted by the owner, or deferred to a recorded follow-up;
+5. no question to the owner is unanswered.
+
+A skill may be stricter (`implement` lets only the user disposition a finding); none is looser.
 
 ## Reporting
 
-Per unit, report the final score, the number of retries, the status (PASS, ACCEPTED, FAILED, or PROCEEDED after max retries) and any tier changes with their reason.
+Per unit, report the final score, the number of retries, the status (PASS, ACCEPTED, FAILED, OWNER-ACCEPTED or SKIPPED) and any tier changes with their reason. List every finding that wasn't fixed with its disposition.

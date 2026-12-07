@@ -1,10 +1,11 @@
 ---
-description: Recipe for a version of the prototype skill tailored to this repository.
+description: Recipe for the levels of the prototype skill in this repository.
+output: specifics
 ---
 
 # prototype (recipe)
 
-Generate `.agents/skills/prototype/`: a version of the prototyping skill that knows where this repository's prototypes go and how they run.
+Write the levels of the prototype skill: where this repository's prototypes go and how they run, for the core's throwaway-prototype workflow.
 
 ## Generate
 
@@ -15,7 +16,6 @@ Generate `.agents/skills/prototype/`: a version of the prototyping skill that kn
    - How the production build is told apart (`NODE_ENV` or an equivalent), to hide the switcher.
    - Where the domain logic lives, so a logic prototype sits next to the module it's for.
    - The branch naming convention and remote, for the `prototype/<name>` branch, and the issue tracker guide (`.agents/issue-tracker.md`).
-2. **Write `SKILL.md`** with frontmatter `name: prototype`, `license: MIT` and a `description` that leads with when to use it (checking a state model or logic, or exploring what a UI should look like). Use spec fields only and no runtime controls; see the portable-skills concept. Leave out the "Repo version first" notice. Keep the two branches and the six rules. Name this repo's run command and prototype locations in rules 1 and 2.
-3. **Copy the supporting files:** `references/logic.md` unchanged, and `references/ui.md` with the switcher example in this repo's framework and router. Drop `references/ui.md` and the UI branch if the repo has no UI.
-4. **Keep it small.** `SKILL.md` stays under about 80 lines, with no placeholders.
-5. **Finish.** Show the skill to the user for approval, run `agents sync` so Claude Code gets its copy, and commit it.
+2. **Project level** (`skills/prototype.md` in the project store): this repo's run command and prototype locations for the core's first two rules, the branch naming and remote, and where the production-build check lives. Only if the repo has a UI: a short `### UI switcher` section with the switcher example in this repo's framework and router; without a UI, say the UI branch doesn't apply.
+3. **Checkout level** (`.agents/levels/skills/prototype.md`): only what this checkout's role adds, such as a local run command that only works on this checkout's machine setup.
+4. **Finish** as "Writing a level" in `~/.agents/concepts/portable-skills/skill-anatomy.md` says: nothing is staged or committed in this repository.

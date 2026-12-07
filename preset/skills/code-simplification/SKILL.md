@@ -28,7 +28,7 @@ Simplify code by reducing complexity while preserving exact behavior. The goal i
 - You don't understand what the code does yet — comprehend before you simplify
 - The code is performance-critical and the "simpler" version would be measurably slower
 - You're about to rewrite the module entirely — simplifying throwaway code wastes effort
-- The change is structural (moving responsibilities between files or modules, or a project-wide restructure) — use the `refactor` skill
+- The change is structural (moving responsibilities between files or modules, or a project-wide restructure) — that's the `refactor` skill, which the user starts
 
 ## The Five Principles
 

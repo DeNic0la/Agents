@@ -34,4 +34,4 @@ Start from the session's working directory. When this session's work sits in ano
 
 Keep the branch and worktree after the merge; local cleanup is the caller's job. When an orchestrating agent runs this skill, tell it right away about a failed or blocked default-branch run, so it can hold further merges.
 
-To commit without pushing or opening a PR, use the `commit` skill instead.
+Committing without pushing or opening a PR is the `commit` skill, which the user starts.
