@@ -26,9 +26,9 @@ Open the concept's `states.md` when you enter a state you haven't been in yet th
 ## Usage
 
 My plan usage is a weekly budget, and I want some of it left on the last day. Follow `~/.agents/concepts/usage-budget/CONCEPT.md`:
-- Give every agent you dispatch an explicit model tier (`~/.agents/references/model-tiers.md`). Never let it inherit the session's model.
-- Use a script, not an agent, for anything deterministic.
-- Keep one task per session. Suggest a fresh session over a context past about 200k tokens, and never switch models on a large context.
+- Give every agent you dispatch the tier and effort its unit needs (`~/.agents/references/model-tiers.md`): `fast` for read-only and simple units, `deep` at high effort when the complexity justifies it. Never let it inherit the session's model.
+- Script anything deterministic and any step you'd repeat by hand; spend effort and context freely on the judgement that's left.
+- Keep one task per session. Once the context passes about 200k tokens and much of it no longer bears on the task, offer a fresh session (once per session); never switch models on a large context.
 - Before running several agents or a workflow, follow the `budget-run` skill, and ask me first when the run is large or my weekly usage is ahead of pace.
 
 ## Skills

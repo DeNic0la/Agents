@@ -16,7 +16,7 @@ A run that fans out multiplies its cost by the number of agents, the context eac
    1. Replace units that count, parse, search or transform with a script.
    2. Merge units that read the same material, and drop units that another one already covers.
    3. Verify in batches: one checker per group of findings rather than per finding, and one vote unless the user asked for thoroughness.
-   4. Give every unit the cheapest tier that can do it (read-only work runs `fast`), and low effort to mechanical stages.
+   4. Give every unit the tier and effort it needs: read-only and mechanical units `fast` at low effort, units whose complexity justifies it `deep` at high effort.
    5. Cap the counts: sources per researcher, findings per reviewer, retries per unit.
 4. **Decide.**
    - Up to 10 agents, no `deep` fan-out, and on pace: start, and state the plan in one line (agents × tier).
@@ -25,6 +25,6 @@ A run that fans out multiplies its cost by the number of agents, the context eac
 
 ## Before launching
 
-- [ ] Every unit has an explicit tier, and nothing inherits the session's model.
+- [ ] Every unit has an explicit tier and effort, and nothing inherits the session's model.
 - [ ] No agent does deterministic work that a script could do.
 - [ ] The user said yes if the run is large or usage is ahead of pace.
