@@ -19,8 +19,8 @@ Its optional PDF engine (MinerU, about 3.4 GB) and its browser capture extension
 
 ## Run
 
-- `textfold get <ref> --level <topic|takeaway|key|brief|full> [--section <name>] [--json]`: one document at one level. `<ref>` is a link (any web page, arXiv, PubMed Central, bioRxiv, Wikipedia, GitHub), an arXiv id, a DOI, or a file (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.epub`, `.html`, a picture, `.md`, `.txt`). Start at `topic` or `takeaway` and go deeper only where the task needs it. Use `--json` when you read the result yourself. `--no-generate` answers from what is already stored, without model calls.
-- `textfold <arXiv id, URL or Markdown file> [--model <alias>] [--jobs <n>] [--lang <code>]`: builds the zoomable reader for the user.
+- `textfold get <ref> --level <topic|takeaway|key|brief|full> [--section <name>] [--lang <code>] [--json]`: one document at one level. `<ref>` is a link (any web page, arXiv, PubMed Central, bioRxiv, Wikipedia, GitHub), an arXiv id, a DOI, or a file (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.epub`, `.html`, a picture, `.md`, `.txt`). Start at `topic` or `takeaway` and go deeper only where the task needs it. Use `--json` when you read the result yourself. `--no-generate` answers from what is already stored, without model calls.
+- `textfold <arXiv id, URL or Markdown file> [--model <alias>] [--jobs <n>] [--lang <code>] [--force]`: builds the zoomable reader for the user; `--force` regenerates what is stored.
 - `textfold serve [--port <n>]`: the local web app (default port 3017), for the user to read in a browser.
 - Run `textfold <command> --help` before relying on a flag here; they change between releases.
 
