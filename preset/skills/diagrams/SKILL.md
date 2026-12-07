@@ -17,7 +17,8 @@ Decide here, before opening any other file. Every other file loads only when its
 |---|---|
 | Anything not listed below, including a diagram nobody asked to be "visual" | **Mermaid** (this skill). The default. |
 | The user explicitly asks to visualize, animate or show something visually, and it is a mechanism (an engine, a protocol, an algorithm) | the `visualize` skill |
-| A diagram goes to a Confluence page that people edit there | [references/drawio-confluence.md](references/drawio-confluence.md). draw.io is for this and for nothing else. |
+| The user explicitly asks for a visualization of something else (an architecture, a structure, a landscape) | the richest fitting tool in this table: D2 for an architecture, Graphviz for a large graph, else a rendered Mermaid PNG; Excalidraw only by the rule below |
+| Any diagram that is exported or synced to Confluence | [references/drawio-confluence.md](references/drawio-confluence.md): a `.drawio` file plus an editable PNG. draw.io is for this and for nothing else. |
 | Mermaid laid a diagram out badly: nested architecture with many groups | [references/d2.md](references/d2.md) |
 | Mermaid laid a diagram out badly: a large or tangled graph (dependencies, calls) | [references/graphviz.md](references/graphviz.md) |
 | Slides, a deck, a presentation | the `slides` skill (Slidev) |
@@ -39,8 +40,9 @@ Rules that don't bend:
 |---|---|
 | A reply in the chat | A Mermaid block, or ASCII for a sketch of a few boxes. No tool. |
 | A Markdown file in a repo, or a PR body | A Mermaid block (GitHub renders it). Render only when the user asks for an image. |
-| Jira, Confluence, a chat (Webex, Teams, Slack), a mail or a slide | A PNG rendered locally. |
-| A diagram people edit afterwards | The Mermaid source. In Confluence: draw.io, see above. |
+| Jira, a chat (Webex, Teams, Slack), a mail or a slide | A PNG rendered locally. |
+| Confluence | draw.io, see above: a `.drawio` file plus an editable PNG. |
+| A diagram people edit afterwards | The Mermaid source. |
 
 ## Process
 
