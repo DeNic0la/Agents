@@ -26,5 +26,6 @@ bash "$TMP/repo/install.sh" > "$TMP/install.log" 2>&1 || { cat "$TMP/install.log
 if grep -qE '^(backup|warning)' "$TMP/install.log"; then cat "$TMP/install.log" >&2; exit 1; fi
 
 list="$(python3 -I "$REPO_DIR/tests/parity_list.py" "$TMP/repo" "$HOME")"
-case "$list" in *"parity-adapter"*) ;; *) echo "parity.sh: the list is empty or lacks the fixture skill parity-adapter" >&2; exit 1 ;; esac
+built="$(printf 'skill-built\tpreset/skills/parity-adapter\t.claude/skills/parity-adapter')"
+printf '%s\n' "$list" | grep -qxF "$built" || { echo "parity.sh: the list lacks the built fixture skill parity-adapter" >&2; exit 1; }
 if [ -n "$OUT" ]; then printf '%s\n' "$list" > "$OUT"; else printf '%s\n' "$list"; fi

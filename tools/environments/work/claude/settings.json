@@ -146,6 +146,20 @@
             "if": "Bash(uv run *)",
             "timeout": 10,
             "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" cat",
+            "if": "Bash(cat *)",
+            "timeout": 10,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/inline-script-nudge.js\" tee",
+            "if": "Bash(tee *)",
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       },
