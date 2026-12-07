@@ -24,7 +24,7 @@ If nothing here fits, name the router that does: `design`, `planning`, `build`, 
 - Nothing is clear yet and you don't know what the user wants: `interview-me`. A vague idea: `idea-refine`. A request that should end as an approved design doc: `brainstorming`. Looking for what to build next: `ideate`.
 - A plan already exists and needs testing: `grilling` (`grill-me` is the user's shortcut to it). A technical idea that needs a build, reshape or drop verdict: `roast`. One hard decision between named options: `jury`.
 - The agent is stuck on a question of its own: `what-would-you-do`. The agent's last message was unclear: `wait-what`.
-- A question of fact: `research`. A design question that running code answers faster than talk: `prototype`. Learning a topic over several sessions: `teach`.
+- A question of fact: `research`. A design question that running code answers faster than talk: `prototype`. Learning a topic over several sessions: `teach`. One mechanism (an object, machine, algorithm or protocol) explained as an animated step-through page: `visualize`.
 
 ## Skills
 
@@ -43,3 +43,4 @@ If nothing here fits, name the router that does: `design`, `planning`, `build`, 
 | research | research a question against primary sources and save the cited findings as one Markdown file | agent |
 | prototype | build a throwaway prototype that answers one logic or UI design question | agent |
 | teach | learn a topic over several sessions in a teaching workspace | user |
+| visualize | explain an object, machine, algorithm or protocol as an animated, step-through offline HTML page | user |
