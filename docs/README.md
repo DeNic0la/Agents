@@ -9,6 +9,7 @@ This repo is a product. Its code is Markdown instructions for AI agents and the 
 | [development-workflow.md](development-workflow.md) | know how this repo is meant to be developed: issues as the backlog, cloud agents, Definition of Ready and Done, who may merge what |
 | [decisions/](decisions/) | know why something is the way it is: one record per decision, with what was rejected |
 | [specs/](specs/) | build the next planned change; each spec is the input for one task |
+| [research/](research/) | see what was found out before a decision: dated surveys of tools and approaches, with sources |
 
 Agents changing this repo read `vision.md` and `model.md` before changing how items are installed, copied or tailored, and add a decision record when they make a decision with alternatives.
 
