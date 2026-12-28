@@ -9,21 +9,15 @@ description: Use when encountering any bug, test failure, build failure, perform
 
 ## Overview
 
-**Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
-
-**Violating the letter of this process is violating the spirit of debugging.**
+**Core principle:** find the root cause before attempting a fix. A fix that only hides the symptom leaves the bug in place.
 
 ## The Iron Law
 
-```
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
-```
-
-If you haven't completed Phase 1, you cannot propose fixes.
+No fixes without root cause investigation first. Until Phase 1 is complete, report what you found instead of proposing a fix.
 
 ## When to Use
 
-Use for ANY technical issue:
+Use for any technical issue:
 - Test failures
 - Bugs in production
 - Unexpected behavior
@@ -31,7 +25,7 @@ Use for ANY technical issue:
 - Build failures
 - Integration issues
 
-**Use this ESPECIALLY when:**
+**Especially when:**
 - Under time pressure (emergencies make guessing tempting)
 - "Just one quick fix" seems obvious
 - You've already tried multiple fixes
@@ -50,11 +44,11 @@ Use for ANY technical issue:
 
 ## The Four Phases
 
-You MUST complete each phase before proceeding to the next.
+Complete each phase before starting the next: each one builds on what the previous one found.
 
 ### Phase 1: Root Cause Investigation
 
-**BEFORE attempting ANY fix:**
+**Before attempting a fix:**
 
 1. **Read Error Messages Carefully**
    - Don't skip past errors or warnings
@@ -114,8 +108,7 @@ You MUST complete each phase before proceeding to the next.
    - What works that's similar to what's broken?
 
 2. **Compare Against References**
-   - If implementing pattern, read reference implementation COMPLETELY
-   - Don't skim - read every line
+   - If implementing pattern, read the whole reference implementation, not excerpts
    - Understand the pattern fully before applying
 
 3. **Identify Differences**
@@ -146,7 +139,7 @@ You MUST complete each phase before proceeding to the next.
    - A good prediction names something you haven't looked at yet. "`user` will be null when I log it" only restates "`user` is null".
 
 3. **Test Minimally**
-   - Make the SMALLEST possible change to test hypothesis
+   - Make the smallest change that tests the hypothesis
    - One variable at a time
    - Prefer a debugger or REPL; else targeted logs at the boundaries that tell candidates apart. Never "log everything and grep".
    - Tag every debug log with a unique prefix, e.g. `[DEBUG-a4f2]`, so cleanup is one grep. A tagged probe that prints nothing was probably never reached: check where it sits before changing it.
@@ -157,7 +150,7 @@ You MUST complete each phase before proceeding to the next.
 4. **Verify Before Continuing**
    - Did it work? Yes → Phase 4
    - Didn't work? Form NEW hypothesis
-   - DON'T add more fixes on top
+   - Don't add more fixes on top
 
 5. **When You Don't Know**
    - Say "I don't understand X"
@@ -175,14 +168,13 @@ You MUST complete each phase before proceeding to the next.
    - Simplest possible reproduction: turn the minimised repro into the test
    - Automated test if possible
    - One-off test script if no framework
-   - MUST have before fixing
    - Write the failing test first with the `tdd` skill, following the project's `.agents/testing-patterns.md` when it exists
    - The test must exercise the real bug pattern at its call site. If no seam can do that, a shallow test gives false confidence: report the missing seam to the user as an architecture finding (the `improve-codebase-architecture` skill finds where it should go).
 
 2. **Implement Single Fix**
    - Record `git rev-parse HEAD` first, so the fix can be reviewed against it
    - Address the root cause identified
-   - ONE change at a time
+   - One change at a time
    - No "while I'm here" improvements
    - No bundled refactoring
 
@@ -196,12 +188,12 @@ You MUST complete each phase before proceeding to the next.
    - Check the change against the project's `.agents/definition-of-done.md` (when it exists) before claiming success
 
 4. **If Fix Doesn't Work**
-   - STOP and revert it
+   - Stop and revert it
    - State which evidence ruled the hypothesis out. "Maybe the other branch" is the same hypothesis, not a new one.
    - Count: How many fixes have you tried?
    - If < 3: Return to Phase 1, re-analyze with new information
-   - **If ≥ 3 (or 2-3 dead hypotheses): STOP, match the pattern below and show it to the user**
-   - DON'T attempt Fix #4 without that discussion
+   - **If ≥ 3 (or 2-3 dead hypotheses): stop, match the pattern below and show it to the user**
+   - Don't attempt a fourth fix without that discussion
 
 5. **If 3+ Fixes Failed: The Diagnosis Is Wrong**
 
@@ -220,7 +212,7 @@ You MUST complete each phase before proceeding to the next.
    - Commit the test and fix; the commit message states the hypothesis that turned out correct
    - Report in four parts: reproduction (expected, actual, steps), root cause, fix, prevention (test or guard added)
 
-## Red Flags - STOP and Follow Process
+## Red Flags
 
 If you catch yourself thinking:
 - "Quick fix for now, investigate later"
@@ -236,7 +228,7 @@ If you catch yourself thinking:
 - **"One more fix attempt" (when already tried 2+)**
 - **Each fix reveals new problem in different place**
 
-**ALL of these mean: STOP. Return to Phase 1.**
+**Any of these means the root cause isn't established yet: return to Phase 1.**
 
 **If 3+ fixes failed:** Question the architecture (see Phase 4, step 5)
 
@@ -249,7 +241,7 @@ If you catch yourself thinking:
 - "Ultra-think this" - Question fundamentals, not just symptoms
 - "We're stuck?" (frustrated) - Your approach isn't working
 
-**When you see these:** STOP. Return to Phase 1.
+**When you see these:** stop and return to Phase 1.
 
 ## Common Rationalizations
 

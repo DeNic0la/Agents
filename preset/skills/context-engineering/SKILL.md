@@ -125,7 +125,7 @@ Every fix is one of four moves: **write** state outside the window, **select** o
 
 ## Verifying Multi-Agent Output
 
-When agent output feeds other agents or gets committed, check it with fresh subagents before it compounds: extract and verify factual claims, run a long prompt several times to find the instructions it loses, trace a wrong result back to the agent that introduced it, score which prompt parts are distractors, and run periodic health checks in long sessions. The procedures and thresholds are in [references/verification-workflows.md](references/verification-workflows.md).
+When other agents will build on an agent's output, first check the claims they depend on against the code or the source, in this context. Use fresh subagents for checking only when the user asks for it or the output is too large to check here. The procedures (checking factual claims, finding the instructions a long prompt loses, tracing a wrong result back to the agent that introduced it, scoring distractors, health checks in long sessions) and their thresholds are in [references/verification-workflows.md](references/verification-workflows.md).
 
 ## MCP Integrations
 
