@@ -37,25 +37,25 @@ Source: [Explore the context window › When your context fills up](https://code
 - All models: `"autoCompactWindow": 200000` in settings (a per-model `/autocompact` value wins). One launch: `--autocompact <value>`.
 - `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` overrides command, flag, and setting. A bare env number is tokens (`200` = 200 tokens), while `/autocompact 200` = 200,000. `k`/`M` suffixes accepted in the env var on v2.1.304+.
 - Accepted range 100K–1M (`200000`, `500k`, `1M`, or 100–1000 meaning thousands for the command); capped at the model's window.
-- Defaults: native-1M models (Fable, Sonnet 5+, Haiku 5.5, Opus 4.7+) compact at about 967K; Sonnet 4.6/Opus 4.6 without extended context, or any model with `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`, at 200K. Unknown model IDs (gateway aliases) assume 200K; fix with `CLAUDE_CODE_MAX_CONTEXT_TOKENS` or `modelOverrides`.
+- Defaults: native-1M models (Fable, Sonnet 5+, Haiku 5.5, Opus 4.7+) use `auto`, a 400K window that compacts at about 367K, later in some cases; `/autocompact 1M` compacts at about 967K. Sonnet 4.6/Opus 4.6 without extended context, or any model with `CLAUDE_CODE_DISABLE_1M_CONTEXT=1`, at 200K. Unknown model IDs (gateway aliases) assume 200K; fix with `CLAUDE_CODE_MAX_CONTEXT_TOKENS` or `modelOverrides`.
 - `DISABLE_COMPACT` disables all compaction. The `idleCompaction` setting covers compaction of idle sessions.
 Source: [Model configuration › Set the auto-compact window](https://code.claude.com/docs/en/model-config#set-the-auto-compact-window), [› Default auto-compact thresholds](https://code.claude.com/docs/en/model-config#default-auto-compact-thresholds)
 
 ## Effort and thinking
 - Levels: `low`, `medium`, `high`, `xhigh`, `max` (Opus 4.6/Sonnet 4.6 have no `xhigh`; an unsupported level falls back to the next lower one).
-- Defaults: `medium` on Opus 5.5, Sonnet 5.5, Haiku 5.5; `xhigh` on Opus 4.7; `high` on other supported models.
+- Defaults: `medium` on Opus 5.5+, Sonnet 5.5+, Haiku 5.5, Fable 5.2; `xhigh` on Opus 4.7; `high` on other supported models.
 - Precedence: `CLAUDE_CODE_EFFORT_LEVEL` > session pick (`/effort`, `/model`) > `--effort` > settings (`modelSettings` per model, or `effortLevel`) > model default.
-- `/effort <level>`; `/effort auto` clears the saved level. `max` is not accepted in `effortLevel`/`modelSettings` and is session-only unless set via env var. A user-level top-level `effortLevel` does not apply to Opus 5.5.
+- `/effort <level>`; `/effort auto` clears the saved level. `max` is not accepted in `effortLevel`/`modelSettings` and is session-only unless set via env var. A user-level top-level `effortLevel` does not apply to Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 or newer models.
 - Skill and subagent frontmatter accept `effort`.
 - `ultrathink` in a prompt requests deeper reasoning for that turn only.
-- Thinking tokens bill as output. Toggle thinking with `Alt+T`/`Option+T`; `MAX_THINKING_TOKENS=0` disables it, except on Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable (always on). Adaptive-reasoning models ignore nonzero budgets; use effort.
+- Thinking tokens bill as output. Toggle thinking with `Alt+T`/`Option+T`; `MAX_THINKING_TOKENS=0` disables it, except on Opus 5.5+, Sonnet 5.5+, Haiku 5.5, and Fable (always on). Adaptive-reasoning models ignore nonzero budgets; use effort.
 - In this preset: skills/agents can set `effort` in frontmatter (e.g. `low` for mechanical tasks) instead of relying on the session level.
 Source: [Model configuration › Adjust effort level](https://code.claude.com/docs/en/model-config#adjust-effort-level), [Manage costs › Adjust extended thinking](https://code.claude.com/docs/en/costs#adjust-extended-thinking)
 
 ## Choosing model and effort
 - Raise effort (`/effort high`/`xhigh`) for subtle work (bugs in unfamiliar code, flaky tests, schema changes); `/effort low` for fast iterative steering; save `max` for hard unattended problems, since it overthinks ordinary tasks.
 - Effort, not prompt wording, is the main control for how long Claude thinks.
-- Default Opus 5.5 covers most coding; Sonnet costs less on routine work; Haiku fits simple subagents.
+- Default Opus (the `opus` alias: Opus 5.6 from v2.1.354) covers most coding; Sonnet costs less on routine work; Haiku fits simple subagents.
 Source: [Best practices › Change the model and effort](https://code.claude.com/docs/en/best-practices#change-the-model-and-effort)
 
 ## Keep CLAUDE.md short; move the rest out

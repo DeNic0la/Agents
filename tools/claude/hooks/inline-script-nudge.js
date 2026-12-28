@@ -3,8 +3,8 @@
 // inline python or node body, it adds a note for the agent to write the script with Write and run the
 // file instead. It does the same when a command writes a file from a long heredoc (`cat > f <<'EOF'`,
 // `tee f <<EOF`) and tells the agent to use Write. It never blocks or decides; on any error it stays
-// silent. Settings may register it once per `if` rule with the command as an argument, which keeps the
-// handlers distinct; the hook ignores it.
+// silent. Register it once, without `if` rules: every handler whose rule matches starts its own process
+// and adds the same note again.
 'use strict';
 
 // A body is long above either limit: more than a few lines, or a one-liner chained with `;`.
