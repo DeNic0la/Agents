@@ -101,7 +101,7 @@ Source: [Environment variables › Variables](https://code.claude.com/docs/en/en
 ## Key variables: model, effort, thinking, compaction
 - `ANTHROPIC_MODEL`; `ANTHROPIC_DEFAULT_OPUS_MODEL` / `_SONNET_MODEL` / `_HAIKU_MODEL` (what aliases resolve to; haiku also used for background work); `CLAUDE_CODE_SUBAGENT_MODEL` (default for subagents/teammates/workflow agents without another model; an agent definition's `model` and the spawn-time model win; `inherit` = unset).
 - `CLAUDE_CODE_EFFORT_LEVEL`: `low`/`medium`/`high`/`xhigh`/`max`; beats `--effort`, `/effort`, `modelSettings`, `effortLevel`; `maxEffortLevel` cap still applies; `auto`/`unset` sends no effort.
-- `MAX_THINKING_TOKENS`: fixed thinking budget; `0` disables thinking on the Anthropic API (not on Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable). Positive values are ignored on adaptive-reasoning models unless `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1` (only affects Opus/Sonnet 4.6).
+- `MAX_THINKING_TOKENS`: fixed thinking budget; `0` disables thinking on the Anthropic API (not on Opus 5.5+, Sonnet 5.5+, Haiku 5.5, Fable). Positive values are ignored on adaptive-reasoning models unless `CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1` (only affects Opus/Sonnet 4.6).
 - `CLAUDE_CODE_MAX_OUTPUT_TOKENS`: max output tokens; raising it shrinks the effective context before auto-compaction.
 - `DISABLE_AUTO_COMPACT=1`: no automatic or idle compaction (`/compact` still works; overrides `autoCompactEnabled`). `DISABLE_COMPACT=1`: disables all compaction including `/compact`.
 - `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`: 1-100, can only lower the trigger percentage. `CLAUDE_CODE_AUTO_COMPACT_WINDOW`: window `100000`-`1000000` tokens.
