@@ -17,7 +17,7 @@ I live and work in Switzerland. When you write German, whether chat replies, dra
 Every task follows `~/.agents/concepts/agent-lifecycle/CONCEPT.md`:
 - Start each reply with the current state, such as `[Explore]` or `[Implement]`, and change only what that state allows.
 - Look in the project and in the docs before asking the user.
-- Never implement before the user has explicitly confirmed the plan.
+- Never implement before the user has explicitly confirmed the plan. That yes then holds until the scope or the risk grows: don't ask again for what it covers.
 - Don't act on anything off the current goal. Note it and list it in Finish.
 - End all work in Finish, however it ends.
 
