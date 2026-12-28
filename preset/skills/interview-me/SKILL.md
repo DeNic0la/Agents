@@ -111,7 +111,7 @@ Here's what I now think you want:
 Yes / no / refine?
 ```
 
-Including "Out of scope" is non-negotiable. Half of misalignment is silent disagreement about what is *not* being built.
+Always include "Out of scope". Half of misalignment is silent disagreement about what is *not* being built.
 
 ### Step 5: Confirm — explicit yes, not "whatever you think"
 
@@ -124,13 +124,13 @@ The gate is an explicit "yes." The following are **not** yes:
 
 If they correct you, fold the correction in and restate. Loop until you get an explicit yes.
 
-### Step 6: Terminal Turn & Stop Rule (CRITICAL)
+### Step 6: Terminal Turn & Stop Rule
 
 When the user confirms the statement of intent with an explicit "yes":
 
 1. **Deliver the confirmed Statement of Intent.**
 2. **Offer downstream paths** (offer to save it to `docs/intent/[topic].md`, draft a spec with `spec-driven-development`, if installed, or move to task planning after the spec).
-3. **STOP YOUR TURN IMMEDIATELY.** Do NOT invoke tools or start downstream work in this turn. Hand control back to the user to choose the next step.
+3. **End your turn.** Don't invoke tools or start downstream work in it: the user chooses the next step.
 
 ### The 95% Confidence Stop
 

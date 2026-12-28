@@ -156,11 +156,7 @@ Invoke bundled scripts through their interpreter in the prose (`bash scripts/too
 
 ## The Iron Law (Same as TDD)
 
-```
-NO SKILL WITHOUT A FAILING TEST FIRST
-```
-
-This applies to NEW skills AND EDITS to existing skills.
+No skill without a failing test first. This applies to new skills and to edits of existing ones.
 
 Write skill before testing? Delete it. Start over.
 Edit skill without testing? Same violation.
@@ -237,7 +233,7 @@ Different skill types need different test approaches:
 | "Academic review is enough" | Reading ≠ using. Test application scenarios. |
 | "No time to test" | Deploying untested skill wastes more time fixing it later. |
 
-**All of these mean: Test before deploying. No exceptions.**
+**In every one of these cases, test before deploying.**
 
 ## Match the Form to the Failure
 
@@ -322,22 +318,13 @@ step2 [label="read file"];
 helper1, helper2, step3, pattern4
 **Why bad:** Labels should have semantic meaning
 
-## STOP: Before Moving to Next Skill
+## Before Moving to the Next Skill
 
-**After writing ANY skill, you MUST STOP and complete the deployment process.**
-
-**Do NOT:**
-- Create multiple skills in batch without testing each
-- Move to next skill before current one is verified
-- Skip testing because "batching is more efficient"
-
-**The deployment checklist below is MANDATORY for EACH skill.**
-
-Deploying untested skills = deploying untested code. It's a violation of quality standards.
+Complete the checklist below for each skill before you start the next one, also when you write several in a batch. Deploying an untested skill is deploying untested code.
 
 ## Skill Creation Checklist (TDD Adapted)
 
-**IMPORTANT: Create a todo for EACH checklist item below.**
+Create a todo for each checklist item below.
 
 **RED Phase - Write Failing Test:**
 - [ ] Create pressure scenarios (3+ combined pressures for discipline skills)
