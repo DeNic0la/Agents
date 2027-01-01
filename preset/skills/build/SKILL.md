@@ -24,7 +24,7 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 - A spec, tracker tickets or issues, one at a time: `implement`. A whole spec in parallel worktrees: `implement-spec`. The issue queue, unattended: `orchestrate`.
 - A planned `.specs/` task: `implement-task`. A task that needs each step checked before the next: `do-in-steps`.
 - One feature or fix, test-first: `tdd` (the build skills above use it too).
-- Framework or library code: `source-driven-development`. A new package or tool: `dependency-vetting` before installing it. Docs for a named reader: `documentation`. A diagram, as Mermaid text or a rendered PNG: `diagrams`. A file in the wrong format: `file-conversion`.
+- Framework or library code: `source-driven-development`. A new package or tool: `dependency-vetting` before installing it. Docs for a named reader: `documentation`. A text that sounds like AI, stiff or generic: `not-just-x`. A diagram, as Mermaid text or a rendered PNG: `diagrams`. A file in the wrong format: `file-conversion`.
 
 ## Skills
 
@@ -39,5 +39,6 @@ If nothing here fits, name the router that does: `think`, `design`, `planning`, 
 | source-driven-development | ground framework code in the official docs and cite them | agent |
 | dependency-vetting | verify a package or tool is authentic and current before installing, adding or recommending it | agent |
 | documentation | write or update READMEs, API references, runbooks and guides for a named reader, checked against the code | agent |
+| not-just-x | find what makes a text sound machine-made and rewrite it without changing its facts or voice | agent |
 | diagrams | pick the visualization tool (Mermaid by default) and draw with it, rendered locally for a tracker, wiki, chat or mail | agent |
 | file-conversion | convert a local file between image, audio, video, document and data formats with installed tools only, and verify the result | agent |

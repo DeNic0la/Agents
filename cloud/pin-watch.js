@@ -10,6 +10,7 @@
 //   Visualize: the "Pinned commit:" line of preset/concepts/external-tools/visualize.md
 //   Excalidraw MCP: the "Pinned commit:" line of preset/concepts/external-tools/excalidraw-mcp.md
 //     (its version label, e.g. v0.3.2, is the release the pin sits on or past)
+//   not-just-x: the "Pinned commit:" line of preset/concepts/external-tools/not-just-x.md
 //   TextFold:  extraKnownMarketplaces.textfold.source.ref in tools/claude/settings.json
 // Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node cloud/pin-watch.js [--dry-run]
 // With AGENT_APP_ID and AGENT_APP_PRIVATE_KEY the issues are filed as the agent identity; without
@@ -48,6 +49,14 @@ const ITEMS = [
     paths: ['.claude-plugin/', 'plugins/textfold/', 'pyproject.toml', 'requirements.txt'],
     how: 'Read the diff and the changelog, run `agents audit` on a checkout of the candidate tag, then change `ref` of `extraKnownMarketplaces.textfold` in `tools/claude/settings.json` and `tools/environments/work/claude/settings.json`. The Python tool itself updates through `uv tool upgrade` and needs no change.',
   },
+  {
+    key: 'notjustx',
+    commitPinned: 'preset/concepts/external-tools/not-just-x.md',
+    name: 'not-just-x',
+    upstream: 'farrashaykar/not-just-x',
+    paths: ['skills/not-just-x/'],
+    how: 'Follow "Bumping the pin" in `preset/concepts/external-tools/not-just-x.md`: read the diff, run `agents audit` on a clone of the candidate, check the `not-just-x` skill still matches, then change `Pinned commit:` and the audit date. Upstream releases often, so skipping a version is fine.',
+  },
 ];
 
 // ---- Pure parts -------------------------------------------------------------------------------
@@ -71,7 +80,7 @@ function latestTag(tags) {
   return best ? best.name : null;
 }
 
-// The pinned commit and its version label from a tool file (visualize.md, excalidraw-mcp.md).
+// The pinned commit and its version label from a tool file (visualize.md, excalidraw-mcp.md, not-just-x.md).
 function visualizePin(markdown) {
   const m = /^Pinned commit: `([0-9a-f]{40})`(?: \((v[\w.]+))?/m.exec(markdown);
   return m ? { commit: m[1], label: m[2] || null } : null;
@@ -152,7 +161,8 @@ function currentPins() {
   const viz = visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/visualize.md'), 'utf8'));
   const ref = textfoldRef(JSON.parse(fs.readFileSync(path.join(root, 'tools/claude/settings.json'), 'utf8')));
   const exc = visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/excalidraw-mcp.md'), 'utf8'));
-  return { visualize: viz, excalidraw: exc, textfold: ref };
+  const njx = visualizePin(fs.readFileSync(path.join(root, 'preset/concepts/external-tools/not-just-x.md'), 'utf8'));
+  return { visualize: viz, excalidraw: exc, textfold: ref, notjustx: njx };
 }
 
 // Runs the watch. `gh` reads upstream, `issuesGh` reads and writes this repository's issues.
